@@ -46,13 +46,11 @@ jobs:
       - name: 安装 Android 35 SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: 配置 Gradle 8.9
+      - name: 配置 Gradle Wrapper 缓存
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
 
       - name: 编译 Debug APK 并运行 JVM 单元测试
-        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
       - name: 上传 Debug APK
         uses: actions/upload-artifact@v4
