@@ -7,10 +7,12 @@ on:
       - feat/android-licenselab-v0.1
     paths:
       - "apps/android/license-lab/**"
+      - "server/license-lab/**"
       - ".github/workflows/android-licenselab.yml"
   pull_request:
     paths:
       - "apps/android/license-lab/**"
+      - "server/license-lab/**"
       - ".github/workflows/android-licenselab.yml"
   workflow_dispatch:
 
@@ -24,7 +26,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: apps/android/license-lab
@@ -52,7 +54,49 @@ jobs:
       - name: 编译 Debug APK 并运行 JVM 单元测试
         run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
-      - name: 上传 Debug APK
+      - name: 配置 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装 LicenseLab 服务端测试依赖
+        working-directory: server/license-lab
+        run: python -m pip install -e ".[test]"
+
+      - name: 启动仅供 CI 使用的本地合成授权服务
+        working-directory: server/license-lab
+        env:
+          ARMORLAB_ENV: development
+          ARMORLAB_HOST: 127.0.0.1
+          ARMORLAB_PORT: "8765"
+          ARMORLAB_DB_PATH: /tmp/armorlab-ci.sqlite3
+          ARMORLAB_SIGNING_KEY_PATH: /tmp/armorlab-ci-signing.key
+          ARMORLAB_DEMO_ACTIVATION_CODE: armorlab-ci-activation-code-2026
+          ARMORLAB_DEMO_ACCOUNT_ID: armorlab-ci-account
+          ARMORLAB_DEMO_SEAT_LIMIT: "2"
+        run: |
+          python -m licenselab > /tmp/armorlab-licenselab.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8765/healthz >/dev/null; then
+              echo "Local synthetic LicenseLab is ready."
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/armorlab-licenselab.log
+          exit 1
+
+      - name: 在 Android Emulator 验证 Keystore 与完整授权闭环
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+
+      - name: 上传 Debug APK 与测试报告
         uses: actions/upload-artifact@v4
         with:
           name: armorlab-android-licenselab-debug
@@ -60,5 +104,7 @@ jobs:
             apps/android/license-lab/app/build/outputs/apk/debug/app-debug.apk
             apps/android/license-lab/app/build/test-results/testDebugUnitTest/*.xml
             apps/android/license-lab/app/build/reports/tests/testDebugUnitTest/**
+            apps/android/license-lab/app/build/outputs/androidTest-results/connected/debug/**
+            apps/android/license-lab/app/build/reports/androidTests/connected/debug/**
           if-no-files-found: error
           retention-days: 7
