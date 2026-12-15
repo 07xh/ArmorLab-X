@@ -44,7 +44,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 python -m licenselab
 ```
 
-服务默认只监听 `127.0.0.1:8765`。接口文档位于本机 `/docs`，健康检查为 `/healthz`。首次启动会在 `.data/` 中生成本地 Ed25519 测试私钥和 SQLite 数据库。**不要把这些文件提交到 Git，也不要将这套开发密钥用于真实软件。**
+服务默认只监听 `127.0.0.1:8765`，且 v0.1 强制拒绝非回环监听地址，避免误暴露到局域网或公网。接口文档位于本机 `/docs`，健康检查为 `/healthz`。首次启动会在 `.data/` 中生成本地 Ed25519 测试私钥和 SQLite 数据库。**不要把这些文件提交到 Git，也不要将这套开发密钥用于真实软件。**
 
 Linux / WSL2 启动方式：
 
