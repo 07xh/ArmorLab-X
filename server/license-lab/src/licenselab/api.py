@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from .config import Settings
 from .errors import LabError
@@ -15,6 +15,14 @@ from .service import LicenseLabService
 class ChallengeRequest(BaseModel):
     purpose: Literal["enroll", "renew", "deactivate"]
     device_id: str | None = Field(default=None, min_length=1, max_length=80)
+
+    @model_validator(mode="after")
+    def validate_device_target(self):
+        if self.purpose == "enroll" and self.device_id is not None:
+            raise ValueError("enrollment challenges must not include device_id")
+        if self.purpose != "enroll" and self.device_id is None:
+            raise ValueError("renewal and deactivation challenges require device_id")
+        return self
 
 
 class EnrollRequest(BaseModel):
