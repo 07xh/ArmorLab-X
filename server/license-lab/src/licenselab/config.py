@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -35,6 +37,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
+        load_dotenv(Path.cwd() / ".env", override=False)
         return cls(
             db_path=Path(os.getenv("ARMORLAB_DB_PATH", ".data/license-lab.sqlite3")),
             signing_key_path=Path(
