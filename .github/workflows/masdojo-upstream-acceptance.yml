@@ -115,7 +115,7 @@ jobs:
           path: upstream/MASDojo
       - name: Build backend image
         working-directory: upstream/MASDojo
-        run: docker build -f Dockerfile -t masdojo-backend:acceptance backend
+        run: docker build -f backend/Dockerfile -t masdojo-backend:acceptance backend
       - name: Build frontend image
         working-directory: upstream/MASDojo
         run: docker build -f frontend/Dockerfile -t masdojo-frontend:acceptance frontend
