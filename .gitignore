@@ -31,6 +31,9 @@ results/local/
 *.trace
 *.pcap
 
+# Android local SDK configuration
+local.properties
+
 # IDE and OS
 .idea/
 .vscode/
