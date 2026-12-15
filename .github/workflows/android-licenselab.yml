@@ -48,11 +48,13 @@ jobs:
       - name: 安装 Android 35 SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
-      - name: 配置 Gradle Wrapper 缓存
+      - name: 配置 Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: 编译 Debug APK 并运行 JVM 单元测试
-        run: ./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
+        run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
 
       - name: 配置 Python 3.11
         uses: actions/setup-python@v5
@@ -98,7 +100,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: cd apps/android/license-lab && ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          script: cd apps/android/license-lab && gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: 上传 Debug APK 与测试报告
         uses: actions/upload-artifact@v4
