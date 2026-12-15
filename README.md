@@ -336,7 +336,7 @@ ArmorLab-X/
 - [ ] 修复或隔离 MASDojo 的公网部署安全问题后，再决定是否集成。
 - [x] 完成 LicenseLab v0.1 本地授权协议与 Python 服务端。
 - [x] 完成 Ed25519 设备登记、服务端席位限制、签名离线租约和续期 / 撤销接口。
-- [x] 完成 16 项 LicenseLab 自动化测试（含 API 端到端、并发席位竞争和设备绑定验证）。
+- [x] 完成 18 项 LicenseLab 自动化测试（含 API 端到端、并发席位竞争、设备绑定和生产密钥保护验证）。
 - [ ] 实现 Android Kotlin / JNI 客户端与 Android Keystore 设备密钥。
 - [ ] 实现 Windows .NET / Native 客户端与 Windows 密钥存储。
 - [ ] 建立 Hardened / Vulnerable 双版本授权靶机和对照实验。
