@@ -308,7 +308,9 @@ ArmorLab-X/
 ├── runner/
 │   ├── android/                # Android 模拟器 / 设备测试适配器（规划中）
 │   └── windows/                # Windows 进程与测试适配器（规划中）
-├── curriculum/                 # 课程定义与验收标准
+├── curriculum/
+│   ├── licenselab/              # 12 道原创授权机制课程规格
+│   └── README.md                # 课程入口与验收标准
 ├── evidence/templates/         # 证据和分析报告模板
 ├── scripts/                    # 可复现环境与分析辅助脚本
 ├── third_party/                # 上游项目清单；尚未复制上游源码
