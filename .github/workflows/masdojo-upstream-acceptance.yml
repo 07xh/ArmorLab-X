@@ -8,6 +8,7 @@ on:
     paths:
       - .github/workflows/masdojo-upstream-acceptance.yml
       - docs/audits/**
+      - ci/patches/**
 
 permissions:
   contents: read
