@@ -1,0 +1,8 @@
+diff --git a/backend/tests/test_lab_workspace.py b/backend/tests/test_lab_workspace.py
+--- a/backend/tests/test_lab_workspace.py
++++ b/backend/tests/test_lab_workspace.py
+@@ -18,7 +18,7 @@ def flows(monkeypatch):
+     data: list[dict] = []
+-    monkeypatch.setattr(lab_bridge, "all_flows", lambda: data)
++    monkeypatch.setattr(lab_bridge, "all_flows", lambda serial=None: data)
+     return data
