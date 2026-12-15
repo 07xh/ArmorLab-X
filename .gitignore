@@ -1,0 +1,39 @@
+# Local secrets and environment
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pfx
+secrets/
+
+# Build artifacts
+.gradle/
+build/
+**/build/
+**/.cxx/
+**/intermediates/
+*.apk
+*.aab
+*.dex
+*.so
+*.dll
+*.exe
+*.pdb
+*.class
+
+# Local lab state
+.run/
+artifacts/
+results/local/
+*.log
+*.trace
+*.pcap
+
+# IDE and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
