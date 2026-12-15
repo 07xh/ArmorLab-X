@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - feat/android-licenselab-v0.1
     paths:
       - "apps/android/license-lab/**"
       - "server/license-lab/**"
