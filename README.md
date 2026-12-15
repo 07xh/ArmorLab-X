@@ -95,7 +95,7 @@ python -m pytest -q
 ```text
 ArmorLab-X/
 ├── apps/
-│   ├── android/license-lab/       # Android 客户端（待开发）
+│   ├── android/license-lab/       # Android Kotlin / Compose 客户端 v0.1
 │   └── windows/license-lab/       # Windows 客户端（待开发）
 ├── server/license-lab/            # Python 本地授权服务 v0.1
 ├── runner/
