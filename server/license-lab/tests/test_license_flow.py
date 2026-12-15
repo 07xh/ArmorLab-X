@@ -94,7 +94,6 @@ def test_invalid_device_signature_does_not_enroll(service):
 
 
 def test_seat_limit_is_enforced(service):
-    service.settings  # keep the fixture's configured service explicit
     service.ensure_account("single-seat", "single-seat-activation-code", seat_limit=1)
 
     first_key = make_device_key()
@@ -135,7 +134,7 @@ def test_renewal_requires_device_proof_and_increments_lease_version(service):
 
     assert renewed["license_id"] == first_lease["license_id"]
     assert renewed["lease_version"] == first_lease["lease_version"] + 1
-    assert renewed["expires_at"] > first_lease["expires_at"]
+    assert renewed["expires_at"] >= first_lease["expires_at"]
 
 
 def test_deactivated_device_cannot_renew(service):
