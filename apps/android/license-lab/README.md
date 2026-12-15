@@ -1,7 +1,5 @@
 # Android LicenseLab 靶机
 
-<badge></badge>
-
 **状态：规划中，尚未提供可构建的 Android 客户端。**
 
 ## 计划范围
