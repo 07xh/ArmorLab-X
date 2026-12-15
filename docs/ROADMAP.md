@@ -34,6 +34,8 @@
 - [x] Implement EdDSA-signed offline license leases with device-key binding.
 - [x] Implement renewal, client-initiated deactivation and administrator revocation.
 - [x] Add deterministic tests for enrollment, replay, bad signatures, seat limits, concurrency, renewal, deactivation and token tampering.
+- [x] Define 12 machine-readable LicenseLab learning levels with prerequisite DAG and evidence criteria.
+- [x] Add a standard-library curriculum validator to CI.
 - [ ] Add Android Keystore-backed Kotlin client.
 - [ ] Add Windows CNG / DPAPI-backed .NET client.
 - [ ] Add hardened/vulnerable target variants and differential tests.
