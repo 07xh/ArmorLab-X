@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - audit/masdojo-baseline-2026-12-15
+      - feat/licenselab-v0.1
     paths:
       - .github/workflows/masdojo-upstream-acceptance.yml
       - docs/audits/**
