@@ -8,7 +8,7 @@ The public repository `ArmorLab-X` has been created under `07xh`.
 - Initial access check: authenticated owner with push permission
 - Initial repository state before scaffold import: empty
 
-The initial scaffold is being committed as the first project baseline. Keep generated build outputs, local databases, emulator state, credentials, signing keys, and real device identifiers out of Git.
+The initial scaffold has been committed as the first project baseline. Keep generated build outputs, local databases, emulator state, credentials, signing keys, and real device identifiers out of Git.
 
 Next repository operations:
 
