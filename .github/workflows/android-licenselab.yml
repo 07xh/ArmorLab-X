@@ -98,7 +98,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: ./gradlew --no-daemon :app:connectedDebugAndroidTest
+          script: cd apps/android/license-lab && ./gradlew --no-daemon :app:connectedDebugAndroidTest
 
       - name: 上传 Debug APK 与测试报告
         uses: actions/upload-artifact@v4
