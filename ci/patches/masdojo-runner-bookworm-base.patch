@@ -1,6 +1,6 @@
 diff --git a/runner/Dockerfile b/runner/Dockerfile
 --- a/runner/Dockerfile
 +++ b/runner/Dockerfile
-@@ -8,1 +8,1 @@
+@@ -9,1 +9,1 @@
 -FROM python:3.11-slim
 +FROM python:3.11-slim-bookworm
