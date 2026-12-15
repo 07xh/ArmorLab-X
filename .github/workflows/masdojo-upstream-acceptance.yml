@@ -1,0 +1,159 @@
+name: MASDojo upstream acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - audit/masdojo-baseline-2026-12-15
+      - feat/licenselab-v0.1
+    paths:
+      - .github/workflows/masdojo-upstream-acceptance.yml
+      - docs/audits/**
+      - ci/patches/**
+
+permissions:
+  contents: read
+
+env:
+  MASDOJO_REPOSITORY: rayhanhanaputra/MASDojo
+  MASDOJO_REF: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: upstream/MASDojo/backend/pyproject.toml
+      - name: Apply test-only adapter for upstream fixture signature drift
+        working-directory: upstream/MASDojo
+        run: git apply "${GITHUB_WORKSPACE}/ci/patches/masdojo-backend-test-fixture.patch"
+      - name: Install backend and test dependencies
+        run: python -m pip install -e "upstream/MASDojo/backend[dev]"
+      - name: Run backend tests (SQLite, no external services)
+        working-directory: upstream/MASDojo/backend
+        env:
+          DATABASE_URL: sqlite+pysqlite:////tmp/masdojo-ci.sqlite3
+          JWT_SECRET: armorlab-ci-jwt-secret-not-for-production
+          MASTER_KEY: armorlab-ci-master-key-not-for-production
+        run: python -m pytest -q
+
+  runner-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: upstream/MASDojo/runner/pyproject.toml
+      - name: Install runner test and lab dependencies
+        run: python -m pip install -e "upstream/MASDojo/runner[dev,device,lab]"
+      - name: Run runner tests in dry-run mode
+        working-directory: upstream/MASDojo/runner
+        env:
+          RUNNER_DRY_RUN: "true"
+        run: python -m pytest -q
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: upstream/MASDojo/frontend/package-lock.json
+      - name: Install locked frontend dependencies
+        working-directory: upstream/MASDojo/frontend
+        run: npm ci
+      - name: Build frontend
+        working-directory: upstream/MASDojo/frontend
+        run: npm run build
+
+  compose-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - name: Validate Docker Compose configuration
+        working-directory: upstream/MASDojo
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.yml config --quiet
+
+  container-builds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - name: Build backend image
+        working-directory: upstream/MASDojo
+        run: docker build -f backend/Dockerfile -t masdojo-backend:acceptance backend
+      - name: Build frontend image
+        working-directory: upstream/MASDojo
+        run: docker build -f frontend/Dockerfile -t masdojo-frontend:acceptance frontend
+      - name: Build vulnerable API image
+        working-directory: upstream/MASDojo
+        run: docker build -f vulnapi/Dockerfile -t masdojo-vulnapi:acceptance vulnapi
+      - name: Build dry-run runner image
+        working-directory: upstream/MASDojo
+        run: docker build -f runner/Dockerfile.dryrun -t masdojo-runner-dryrun:acceptance .
+      - name: Build lab workstation image
+        working-directory: upstream/MASDojo
+        run: docker build -f infra/Dockerfile.lab -t masdojo-lab:acceptance .
+      - name: Pin Android runner base to Debian Bookworm for current package availability
+        working-directory: upstream/MASDojo
+        run: git apply "${GITHUB_WORKSPACE}/ci/patches/masdojo-runner-bookworm-base.patch"
+      - name: Build full Android/KVM runner image (Bookworm compatibility base)
+        working-directory: upstream/MASDojo
+        run: docker build -f runner/Dockerfile -t masdojo-runner:acceptance .
+
+  apk-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: rayhanhanaputra/MASDojo
+          ref: 8689d73caa34aba29f9cf3cfd938ac2075abfea7
+          path: upstream/MASDojo
+      - name: Build the intentionally vulnerable training APKs
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}/upstream/MASDojo:/work" \
+            -w /work \
+            mingc/android-build-box:latest \
+            bash infra/build-apps.sh

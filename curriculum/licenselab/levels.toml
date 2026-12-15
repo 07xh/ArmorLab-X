@@ -1,0 +1,185 @@
+schema_version = 1
+project = "ArmorLab LicenseLab"
+release = "0.1"
+status = "curriculum-design"
+
+[[levels]]
+id = "LL-01"
+title = "客户端与授权架构侦察"
+platform = ["android", "windows"]
+difficulty = 1
+prerequisites = []
+status = "planned"
+objective = "从 APK、DEX、PE、.NET 元数据和配置文件中建立客户端清单，区分 UI 状态、授权状态、本地缓存与服务端接口。"
+acceptance = [
+  "提交 APK 或 PE 的 SHA-256、平台元数据和依赖清单",
+  "标出至少一个授权入口、一个状态存储点和一个网络边界",
+  "OBSERVED、INFERRED、UNKNOWN 三类结论分开记录"
+]
+evidence = ["artifact_sha256", "tool_versions", "manifest_or_pe_inventory", "candidate_call_sites"]
+
+[[levels]]
+id = "LL-02"
+title = "本地功能门控与 VIP 状态"
+platform = ["android", "windows"]
+difficulty = 1
+prerequisites = ["LL-01"]
+status = "planned"
+objective = "分析故意脆弱版本中的本地 Premium 布尔值、状态缓存和 UI 依赖，验证本地显示状态与服务端授权状态并非同一事实。"
+acceptance = [
+  "定位状态读写函数和最终功能门控",
+  "记录冷启动、重启和状态刷新时的行为差异",
+  "在本地靶机中完成一次可复现的状态修改实验"
+]
+evidence = ["call_chain", "before_after_state", "runtime_log"]
+
+[[levels]]
+id = "LL-03"
+title = "字符串混淆与授权配置恢复"
+platform = ["android", "windows"]
+difficulty = 2
+prerequisites = ["LL-01"]
+status = "planned"
+objective = "识别 XOR、Base64、压缩、分段拼接和运行时解码等配置隐藏方式，恢复授权域名、功能标识和实验常量。"
+acceptance = [
+  "定位解码函数和输入数据",
+  "提供独立脚本复现解码结果",
+  "对恢复结果提供运行时或交叉样本验证"
+]
+evidence = ["decoder_function", "encoded_input", "reproduction_script", "validation_log"]
+
+[[levels]]
+id = "LL-04"
+title = "设备指纹与设备密钥绑定"
+platform = ["android", "windows"]
+difficulty = 2
+prerequisites = ["LL-01", "LL-02"]
+status = "planned"
+objective = "对比硬件指纹、软件生成 ID 和非对称设备密钥，分析重装、系统更新、密钥丢失及设备迁移时的身份连续性。"
+acceptance = [
+  "画出设备身份生成与服务端登记的数据流",
+  "区分可变指纹字段与设备私钥持有证明",
+  "验证复制许可证到另一设备时的绑定结果"
+]
+evidence = ["device_identity_flow", "key_storage_location", "cross_device_test"]
+
+[[levels]]
+id = "LL-05"
+title = "请求签名、Nonce 与重放防护"
+platform = ["android", "windows"]
+difficulty = 3
+prerequisites = ["LL-04"]
+status = "planned"
+objective = "分析激活、续期和撤销请求中的签名字段、随机挑战、时间戳和请求上下文，理解重放防护的完整边界。"
+acceptance = [
+  "恢复规范化签名消息的字段顺序和编码方式",
+  "验证有效签名、错误签名、过期挑战和重复挑战",
+  "说明仅有 TLS 或仅有时间戳为什么不能替代请求级防重放"
+]
+evidence = ["request_schema", "canonical_message", "signature_test_matrix", "proxy_capture"]
+
+[[levels]]
+id = "LL-06"
+title = "离线许可证与非对称验签"
+platform = ["android", "windows"]
+difficulty = 3
+prerequisites = ["LL-05"]
+status = "planned"
+objective = "分析 EdDSA 签名的离线许可证，识别 issuer、audience、设备绑定、有效期、版本和密钥 ID 等声明，并对比错误的客户端验签实现。"
+acceptance = [
+  "恢复完整许可证 Claim 清单",
+  "独立验证有效、篡改、过期、错误设备和错误 audience 样本",
+  "证明客户端只持有公钥，服务端签名私钥不进入客户端制品"
+]
+evidence = ["jwt_header_and_claims", "public_key_fingerprint", "verification_matrix"]
+
+[[levels]]
+id = "LL-07"
+title = "授权席位与服务端一致性"
+platform = ["android", "windows", "server"]
+difficulty = 4
+prerequisites = ["LL-04", "LL-05"]
+status = "planned"
+objective = "分析设备登记、解绑、并发激活和席位计数，验证服务端事务是否真正维护 active_devices 不超过 seat_limit。"
+acceptance = [
+  "定位服务端席位判定和数据库写入边界",
+  "执行并发争抢最后一个席位的测试",
+  "对比原子事务与先查询后写入的竞态结果"
+]
+evidence = ["database_schema", "transaction_boundary", "concurrency_test_report"]
+
+[[levels]]
+id = "LL-08"
+title = "完整性校验与运行时篡改检测"
+platform = ["android", "windows"]
+difficulty = 4
+prerequisites = ["LL-02", "LL-06"]
+status = "planned"
+objective = "分析 APK 签名、DEX/SO 或 PE 文件摘要、自校验和运行时状态检查，区分真正的服务端信任根与仅在客户端执行的完整性提示。"
+acceptance = [
+  "定位至少两种完整性检查及其调用者",
+  "记录原始构建和实验修改构建的差异",
+  "验证检测结果是否真正影响服务端授权"
+]
+evidence = ["artifact_hashes", "integrity_call_graph", "runtime_comparison"]
+
+[[levels]]
+id = "LL-09"
+title = "JNI、Native 授权函数与密码学"
+platform = ["android"]
+difficulty = 4
+prerequisites = ["LL-03", "LL-06", "LL-08"]
+status = "planned"
+objective = "从 JNI 静态或动态注册入口追踪到 ARM64 .so 中的授权函数，识别参数、返回值、密钥派生和签名验证调用。"
+acceptance = [
+  "定位 JNI_OnLoad 或 RegisterNatives 注册链",
+  "建立 Java/Kotlin 到 Native 的参数与返回值映射",
+  "对关键算法给出可复现的测试向量或行为证据"
+]
+evidence = ["jni_registration", "native_symbols", "arm64_call_trace", "test_vectors"]
+
+[[levels]]
+id = "LL-10"
+title = "Native Trace 与暗桩差异分析"
+platform = ["android", "windows"]
+difficulty = 5
+prerequisites = ["LL-08", "LL-09"]
+status = "planned"
+objective = "采集正常、授权失败和完整性检测触发时的执行轨迹，进行归一化和差异比较，定位导致控制流分叉的候选校验点。"
+acceptance = [
+  "采集至少两组同一靶机的对照 Trace",
+  "输出首个稳定分叉点及前后调用上下文",
+  "通过第二种观测方式验证候选校验点，不以单个地址直接断言暗桩"
+]
+evidence = ["trace_metadata", "normalized_trace", "diff_report", "cross_validation"]
+
+[[levels]]
+id = "LL-11"
+title = "Windows .NET 与 Native 双层授权"
+platform = ["windows"]
+difficulty = 5
+prerequisites = ["LL-04", "LL-06", "LL-08"]
+status = "planned"
+objective = "分析 .NET 托管层、P/Invoke、Native DLL、PE 导入表和 Windows 密钥存储，追踪跨模块授权状态传递。"
+acceptance = [
+  "建立托管层到 Native DLL 的调用关系",
+  "定位许可证验签和设备密钥访问边界",
+  "对照 Windows CNG/DPAPI 与纯软件密钥存储的行为差异"
+]
+evidence = ["pe_inventory", "managed_native_call_graph", "key_storage_trace"]
+
+[[levels]]
+id = "LL-12"
+title = "跨平台授权全链路综合挑战"
+platform = ["android", "windows", "server"]
+difficulty = 5
+prerequisites = ["LL-07", "LL-09", "LL-10", "LL-11"]
+status = "planned"
+objective = "综合设备绑定、席位限制、请求签名、离线许可证、Native 校验和 Trace 差异，分别分析 Android 与 Windows 客户端，并用服务端证据确认最终授权边界。"
+acceptance = [
+  "提交 Android 和 Windows 两端授权调用链",
+  "分别验证在线激活、离线验签、续期、撤销和席位限制",
+  "给出客户端可控范围与服务端权威范围的边界结论",
+  "报告中区分已观察、推断和未知，不把本地状态修改描述为服务端授权成功"
+]
+evidence = ["cross_platform_sequence", "server_audit_log", "android_trace", "windows_trace", "final_report"]

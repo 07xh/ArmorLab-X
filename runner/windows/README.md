@@ -1,3 +1,23 @@
-# Windows runner adapter
+# Windows 实验 Runner
 
-Planned local runner for launching test builds, collecting process/log evidence, and verifying Windows-specific acceptance criteria.
+**状态：规划中，尚未实现自动化 Runner。**
+
+## 计划职责
+
+- 检查 Windows 版本、运行时、测试进程和依赖。
+- 启动与关闭本地实验构建。
+- 采集进程信息、模块清单、调试日志和测试输出。
+- 执行 Windows 专属验收项，包括 .NET / Native 调用边界和密钥存储行为。
+- 生成可追溯的证据包，包含样本哈希、系统环境和工具版本。
+
+## 设计约束
+
+- 只运行自建或明确授权的实验程序。
+- 不连接第三方生产授权服务。
+- 任何自动化操作均应提供明确的目标路径和可复位机制。
+- 在真实 Windows 构建验收前，本目录只作为设计说明。
+
+## 关联资料
+
+- [LicenseLab 课程目录](../../curriculum/licenselab/README.md)
+- [授权协议](../../docs/LICENSLAB-PROTOCOL.md)
