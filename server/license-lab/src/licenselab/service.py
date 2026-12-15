@@ -5,7 +5,6 @@ import secrets
 import time
 import uuid
 from contextlib import closing
-from pathlib import Path
 from typing import Any
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -53,19 +52,38 @@ class LicenseLabService:
         self._public_key_raw = public_key_bytes(self._public_key)
         self.key_id = hashlib.sha256(self._public_key_raw).hexdigest()[:16]
 
+    @property
+    def public_signing_key(self):
+        """Return the public key used by local clients and tests for verification."""
+        return self._public_key
+
     def ensure_account(self, account_id: str, activation_code: str, seat_limit: int) -> None:
         if not activation_code or len(activation_code) < 16:
             raise ValueError("activation codes must contain at least 16 characters")
         if seat_limit < 1:
             raise ValueError("seat_limit must be positive")
+        code_hash = activation_code_hash(activation_code)
         with transaction(self.settings.db_path) as connection:
+            existing = connection.execute(
+                "SELECT activation_code_hash, seat_limit FROM accounts WHERE id = ?",
+                (account_id,),
+            ).fetchone()
+            if existing is not None:
+                if (
+                    existing["activation_code_hash"] != code_hash
+                    or existing["seat_limit"] != seat_limit
+                ):
+                    raise ValueError(
+                        "demo account already exists with different credentials or seat limit; "
+                        "reset the local database explicitly to replace its fixture"
+                    )
+                return
             connection.execute(
                 """
                 INSERT INTO accounts(id, activation_code_hash, seat_limit, status, created_at)
                 VALUES (?, ?, ?, 'active', ?)
-                ON CONFLICT(id) DO NOTHING
                 """,
-                (account_id, activation_code_hash(activation_code), seat_limit, int(time.time())),
+                (account_id, code_hash, seat_limit, int(time.time())),
             )
 
     def ensure_demo_account(self) -> None:
@@ -130,34 +148,11 @@ class LicenseLabService:
             raise NotFound("challenge was not found")
         if challenge["consumed_at"] is not None:
             raise ChallengeUsed("challenge has already been consumed")
-        if challenge["expires_at"] < now:
+        if challenge["expires_at"] <= now:
             raise ChallengeExpired("challenge has expired")
         if challenge["purpose"] != purpose or challenge["device_id"] != device_id:
             raise ChallengeMismatch("challenge purpose or device does not match")
         return challenge
-
-    def _verify_proof(
-        self,
-        *,
-        public_key_b64: str,
-        signature_b64: str,
-        purpose: str,
-        challenge,
-        device_id: str,
-    ) -> tuple[bytes, str]:
-        public_key = decode_public_key(public_key_b64)
-        raw_public_key = public_key_bytes(public_key)
-        key_hash = public_key_hash(raw_public_key)
-        message = proof_message(
-            purpose,
-            challenge["id"],
-            challenge["nonce_b64"],
-            key_hash,
-            device_id,
-        )
-        if not verify_device_proof(public_key, signature_b64, message):
-            raise InvalidProof("device-key proof of possession did not verify")
-        return raw_public_key, key_hash
 
     def _issue_lease(
         self,
