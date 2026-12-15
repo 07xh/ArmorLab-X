@@ -32,8 +32,8 @@ class Settings:
             raise ValueError("demo_seat_limit must be at least 1")
         if not 1 <= self.port <= 65535:
             raise ValueError("port must be between 1 and 65535")
-        if self.environment == "production" and self.host not in {"127.0.0.1", "::1", "localhost"}:
-            raise ValueError("LicenseLab refuses non-loopback binding in production mode")
+        if self.host not in {"127.0.0.1", "::1", "localhost"}:
+            raise ValueError("LicenseLab v0.1 only permits loopback binding")
 
     @classmethod
     def from_env(cls) -> "Settings":
