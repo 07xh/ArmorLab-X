@@ -1,20 +1,33 @@
-# Curriculum
+# ArmorLab-X 课程中心
 
-Challenge specifications will live here. Each challenge must include:
+这里维护两条彼此独立的学习主线：**MASDojo 上游 Android 安全课程**与 **ArmorLab 自研 LicenseLab 授权系统课程**。上游题目与自研靶机分开记录，避免混淆来源、许可证和实现状态。
 
-- objective and prerequisites;
-- target artifact and SHA-256;
-- allowed environment and reset procedure;
-- learner-facing brief without solution spoilers;
-- maintainer solution stored separately;
-- deterministic grader and expected evidence;
-- difficulty, estimated time, and learning outcomes.
+## 课程导航
 
-## LicenseLab 专项课程
+### A. MASDojo 上游 Android 安全课程
 
-ArmorLab 自建授权系统课程与外部 MASDojo 任务分开维护，包含 12 个 Android / Windows / Server 授权分析等级。
+- **11 章 / 30 道任务**
+- 内容：环境侦察、APK 静态分析、Frida、RASP、存储、密码学、组件、网络、API、隐私与综合实战。
+- [打开章节目录](masdojo/README.md)
 
-- [LicenseLab 课程说明](licenselab/README.md)
-- [机器可读任务定义](licenselab/levels.toml)
+### B. LicenseLab 原创授权系统课程
 
-每题包含学习目标、前置关系、验收条件和证据要求；由 `scripts/check_curriculum.py` 检查编号唯一性、前置题目和依赖 DAG。
+- **12 章 / 12 个学习等级**
+- 内容：客户端授权架构、本地门控、字符串混淆、设备密钥、Nonce、防重放、离线许可证、席位控制、完整性、JNI/Native、Trace、Windows 与跨平台综合分析。
+- [打开章节目录](licenselab/README.md)
+
+## 学习状态定义
+
+| 状态 | 含义 |
+|---|---|
+| 讲义已建立 | 章节文件、目标、操作步骤和证据要求已经写入仓库 |
+| 可练习 | 对应靶机或服务端功能已经存在，能够实际执行指定实验 |
+| 已验收 | 实验结果、证据和自动化检查均已通过 |
+
+## 证据规范
+
+每个章节的实验记录至少包含：实验对象、版本与 SHA-256；操作系统、模拟器 / 设备、ABI 与工具版本；操作步骤、关键命令、原始日志；预期结果与实际结果；结论标签 `OBSERVED`、`INFERRED`、`UNKNOWN`；未完成项、限制条件与复现实验方法。
+
+## 实验边界
+
+所有动态分析、Hook、补丁、重打包和授权状态实验均限于本地自建靶机、模拟服务端或明确授权的对象。不得把本地客户端状态变化表述为第三方服务端授权已经改变。
