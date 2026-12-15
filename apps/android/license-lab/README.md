@@ -36,11 +36,20 @@ Android 平台文档列出的 Android Keystore 非对称密钥生成示例包含
 
 在 Android Studio 中打开本目录，等待 Gradle Sync 后运行应用的 Debug 配置。仓库已包含 Gradle 8.9 Wrapper，无需预先安装 Gradle。
 
-也可以在本目录执行：
+也可以在本目录执行。
 
-~~~bash
+Windows PowerShell：
+
+~~~powershell
 .\\gradlew.bat --version
 .\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest
+~~~
+
+macOS / Linux：
+
+~~~bash
+./gradlew --version
+./gradlew --no-daemon :app:assembleDebug :app:testDebugUnitTest
 ~~~
 
 Debug APK 输出位置：
