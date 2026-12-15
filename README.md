@@ -4,7 +4,7 @@
 
 ArmorLab-X 面向个人学习、研究和自建靶场，重点研究软件授权机制的实现、客户端保护在运行时的表现，以及如何设计更可靠的授权系统。AI 优先承担文件初筛、反编译解释、调用链整理、算法识别、测试生成和证据报告；学习者重点负责工具操作、受控实验和关键结论核验。
 
-> **当前状态（2026-12-15）：** LicenseLab Python 本地授权服务 v0.1 已实现并通过 18 项自动化测试；课程讲义分为 MASDojo 上游 30 题 / 11 章，以及 ArmorLab 自研 LicenseLab 12 章。Android 与 Windows 原生客户端、Runner 和双版本靶机仍在开发中。
+> **当前状态（2026-12-15）：** LicenseLab Python 本地授权服务 v0.1 已实现并通过 18 项自动化测试；Android Kotlin / Compose 首版 Debug APK 已通过 CI，10 项 JVM 协议与离线验签测试全部通过；模拟器 / 真机端到端验收待完成。课程讲义分为 MASDojo 上游 30 题 / 11 章，以及 ArmorLab 自研 LicenseLab 12 章。Windows .NET / Native 客户端、Runner 和双版本靶机仍在开发中。
 
 ## 项目目标
 
@@ -127,7 +127,7 @@ ArmorLab-X/
 | LicenseLab 自动化测试 | 18 项通过 |
 | MASDojo 中文课程拆分 | 11 章 / 30 题 |
 | LicenseLab 原创课程讲义 | 12 章已建立 |
-| Android Kotlin / JNI 客户端 | 待开发 |
+| Android Kotlin / Compose 客户端 | Debug APK 构建通过；10 项 JVM 测试通过；模拟器 / 真机验收待完成 |
 | Windows .NET / Native 客户端 | 待开发 |
 | Hardened / Vulnerable 双版本靶机 | 待开发 |
 | Android / Windows Runner | 待开发 |
@@ -140,6 +140,7 @@ ArmorLab-X/
 - [LicenseLab 服务端使用说明](server/license-lab/README.md)
 - [项目路线图](docs/ROADMAP.md)
 - [自动化测试](https://github.com/07xh/ArmorLab-X/actions)
+- [Android LicenseLab Debug APK 构建记录与下载（保留 7 天）](https://github.com/07xh/ArmorLab-X/actions/runs/49540233869)
 
 ## 上游项目与许可证
 
