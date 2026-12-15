@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: android-licenselab-${{ github.ref }}
+  group: android-licenselab-${{ github.event.pull_request.head.ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
