@@ -99,7 +99,9 @@ jobs:
           path: upstream/MASDojo
       - name: Validate Docker Compose configuration
         working-directory: upstream/MASDojo
-        run: docker compose -f docker-compose.yml config --quiet
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.yml config --quiet
 
   container-builds:
     runs-on: ubuntu-latest
@@ -113,7 +115,7 @@ jobs:
           path: upstream/MASDojo
       - name: Build backend image
         working-directory: upstream/MASDojo
-        run: docker build -f backend/Dockerfile -t masdojo-backend:acceptance .
+        run: docker build -f Dockerfile -t masdojo-backend:acceptance backend
       - name: Build frontend image
         working-directory: upstream/MASDojo
         run: docker build -f frontend/Dockerfile -t masdojo-frontend:acceptance frontend
