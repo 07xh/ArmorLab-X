@@ -32,7 +32,7 @@ ArmorLab X 面向个人学习、研究和自建靶场，重点研究软件授权
 | 高级 Native 练习 | [N4TIVE](https://github.com/0xCD4/N4TIVE) | 外部学习参考；CC BY-NC 4.0 |
 | Windows Native 练习 | [My-Simple-Crackme](https://github.com/hovewoof/My-Simple-Crackme) | 可选 MIT 参考项目；采用前先验证构建 |
 
-第一个原创靶场是 **LicenseLab**：一套仅供本地实验的 Android + Windows 客户端，以及配套模拟授权服务。它将提供确定性测试数据、专用测试账号、测试设备身份和可重置数据库。
+第一个原创靶场 **LicenseLab v0.1** 已启动：本地 Python 授权服务已实现设备公钥登记、Ed25519 设备持有证明、服务端席位控制、签名离线租约、续期和撤销。Android 与 Windows 客户端仍在后续开发计划中。
 
 ## MASDojo 上游课程：30 道任务清单
 
@@ -304,7 +304,7 @@ ArmorLab-X/
 ├── apps/
 │   ├── android/license-lab/    # Android 靶机（规划中）
 │   └── windows/license-lab/    # Windows 靶机（规划中）
-├── server/license-lab/         # 本地模拟授权服务（规划中）
+├── server/license-lab/         # 本地授权服务（v0.1 已实现）
 ├── runner/
 │   ├── android/                # Android 模拟器 / 设备测试适配器（规划中）
 │   └── windows/                # Windows 进程与测试适配器（规划中）
@@ -334,8 +334,12 @@ ArmorLab-X/
 - [x] 训练 APK 构建通过。
 - [ ] 完成完整 Android/KVM Runner 镜像构建与模拟器启动验收。
 - [ ] 修复或隔离 MASDojo 的公网部署安全问题后，再决定是否集成。
-- [ ] 为 LicenseLab 完成首版协议设计、靶机和确定性测试。
-- [ ] 建立 Windows Native / .NET 授权实验课程。
+- [x] 完成 LicenseLab v0.1 本地授权协议与 Python 服务端。
+- [x] 完成 Ed25519 设备登记、服务端席位限制、签名离线租约和续期 / 撤销接口。
+- [x] 完成 14 项 LicenseLab 自动化测试（含并发席位竞争）。
+- [ ] 实现 Android Kotlin / JNI 客户端与 Android Keystore 设备密钥。
+- [ ] 实现 Windows .NET / Native 客户端与 Windows 密钥存储。
+- [ ] 建立 Hardened / Vulnerable 双版本授权靶机和对照实验。
 
 ## 审查与验收记录
 
@@ -343,6 +347,8 @@ ArmorLab-X/
 - [MASDojo 构建与测试验收记录](docs/ACCEPTANCE-RESULTS-2026-12-15.md)
 - [GitHub Actions 工作流](https://github.com/07xh/ArmorLab-X/actions)
 - [MASDojo 固定审查版本](https://github.com/rayhanhanaputra/MASDojo/tree/8689d73caa34aba29f9cf3cfd938ac2075abfea7)
+- [LicenseLab 协议与威胁模型](docs/LICENSLAB-PROTOCOL.md)
+- [LicenseLab 服务端使用说明](server/license-lab/README.md)
 
 ---
 
