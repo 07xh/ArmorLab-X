@@ -11,6 +11,8 @@ requires-python = ">=3.11"
 dependencies = [
   "cryptography>=43,<47",
   "fastapi>=0.115,<1",
+  "pydantic>=2,<3",
+  "python-dotenv>=1,<2",
   "PyJWT[crypto]>=2.10,<3",
   "uvicorn[standard]>=0.30,<1",
 ]
