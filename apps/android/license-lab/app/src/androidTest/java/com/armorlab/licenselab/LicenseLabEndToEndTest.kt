@@ -8,7 +8,6 @@ import com.armorlab.licenselab.data.LabSettingsStore
 import com.armorlab.licenselab.data.LicenseLabRepository
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -46,14 +45,12 @@ class LicenseLabEndToEndTest {
         assertTrue(offlineLease.contains("离线许可证验签通过"))
         assertTrue(offlineLease.contains("租约版本：1"))
 
-        val originalIdentity = repository.identitySummary()
-        assertNotNull(originalIdentity)
-        assertEquals(64, originalIdentity!!.publicKeyHash.length)
+        val originalIdentity = requireNotNull(repository.identitySummary())
+        assertEquals(64, originalIdentity.publicKeyHash.length)
 
         // A fresh store instance must be able to decrypt and validate the persisted identity.
-        val restoredIdentity = DeviceIdentityStore(context).summaryOrNull()
-        assertNotNull(restoredIdentity)
-        assertEquals(originalIdentity.deviceId, restoredIdentity!!.deviceId)
+        val restoredIdentity = requireNotNull(DeviceIdentityStore(context).summaryOrNull())
+        assertEquals(originalIdentity.deviceId, restoredIdentity.deviceId)
         assertEquals(originalIdentity.publicKeyHash, restoredIdentity.publicKeyHash)
 
         val renewal = repository.renew()
