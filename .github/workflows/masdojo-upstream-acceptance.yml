@@ -32,6 +32,9 @@ jobs:
           python-version: "3.11"
           cache: pip
           cache-dependency-path: upstream/MASDojo/backend/pyproject.toml
+      - name: Apply test-only adapter for upstream fixture signature drift
+        working-directory: upstream/MASDojo
+        run: git apply "${GITHUB_WORKSPACE}/ci/patches/masdojo-backend-test-fixture.patch"
       - name: Install backend and test dependencies
         run: python -m pip install -e "upstream/MASDojo/backend[dev]"
       - name: Run backend tests (SQLite, no external services)
