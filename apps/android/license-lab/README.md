@@ -34,13 +34,13 @@ Android 平台文档列出的 Android Keystore 非对称密钥生成示例包含
 - Android SDK Platform 35
 - 最低 Android API 26
 
-在 Android Studio 中打开本目录，等待 Gradle Sync 后运行应用的 Debug 配置。
+在 Android Studio 中打开本目录，等待 Gradle Sync 后运行应用的 Debug 配置。仓库已包含 Gradle 8.9 Wrapper，无需预先安装 Gradle。
 
 也可以在本目录执行：
 
 ~~~bash
-gradle --version
-gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+.\\gradlew.bat --version
+.\\gradlew.bat --no-daemon :app:assembleDebug :app:testDebugUnitTest
 ~~~
 
 Debug APK 输出位置：
