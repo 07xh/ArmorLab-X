@@ -132,7 +132,10 @@ jobs:
       - name: Build lab workstation image
         working-directory: upstream/MASDojo
         run: docker build -f infra/Dockerfile.lab -t masdojo-lab:acceptance .
-      - name: Build full Android/KVM runner image
+      - name: Pin Android runner base to Debian Bookworm for current package availability
+        working-directory: upstream/MASDojo
+        run: git apply "${GITHUB_WORKSPACE}/ci/patches/masdojo-runner-bookworm-base.patch"
+      - name: Build full Android/KVM runner image (Bookworm compatibility base)
         working-directory: upstream/MASDojo
         run: docker build -f runner/Dockerfile -t masdojo-runner:acceptance .
 
