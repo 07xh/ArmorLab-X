@@ -148,6 +148,13 @@ def verify_lease_token(
     expected_device_key_hash: str,
     max_lease_seconds: int,
 ) -> dict[str, Any]:
+    header = jwt.get_unverified_header(token)
+    expected_key_id = hashlib.sha256(public_key_bytes(public_key)).hexdigest()[:16]
+    if header.get("alg") != "EdDSA" or header.get("kid") != expected_key_id:
+        raise jwt.InvalidTokenError("token key metadata does not match the pinned key")
+    if header.get("typ") != "JWT":
+        raise jwt.InvalidTokenError("unexpected token type")
+
     claims = jwt.decode(
         token,
         public_key,
@@ -179,6 +186,9 @@ def verify_lease_token(
     not_before = int(claims["nbf"])
     if expires_at <= issued_at or expires_at - issued_at > max_lease_seconds:
         raise jwt.InvalidTokenError("lease lifetime is outside the permitted bound")
-    if not_before < issued_at - 60:
+    if not_before < issued_at - 60 or not_before >= expires_at:
         raise jwt.InvalidTokenError("invalid not-before timestamp")
+    version = claims.get("lease_version")
+    if isinstance(version, bool) or not isinstance(version, int) or version < 1:
+        raise jwt.InvalidTokenError("invalid lease version")
     return claims
