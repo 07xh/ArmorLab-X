@@ -58,6 +58,18 @@ cp .env.example .env
 python -m licenselab
 ```
 
+## 端到端演示客户端
+
+安装依赖并启动服务后，在另一个终端（同样位于 `server/license-lab` 目录）执行：
+
+```powershell
+python examples/demo_client.py enroll
+python examples/demo_client.py renew
+python examples/demo_client.py deactivate
+```
+
+演示客户端会在本地 `.data/demo-device-ed25519.key` 保存实验设备私钥，私钥不会发送到服务端。它只用于本地学习，不是 Android Keystore / Windows CNG 的替代品。演示脚本通过本机回环地址取得服务端公钥并验证返回租约；不要把这种本地信任方式照搬到不可信网络。
+
 ## 核心接口
 
 | 方法 | 路径 | 用途 |
