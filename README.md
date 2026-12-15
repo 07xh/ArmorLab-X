@@ -1,71 +1,349 @@
 # ArmorLab X
 
-**AI-assisted Android + Windows reverse-engineering and authorization-security lab.**
+**AI 辅助的 Android + Windows 逆向分析与授权安全实验室。**
 
-ArmorLab X is a reproducible, self-hosted training environment for studying how complex software authorization is implemented, how protections behave at runtime, and how to design stronger authorization systems of our own.
+ArmorLab X 面向个人学习、研究和自建靶场，重点研究软件授权机制如何实现、客户端保护在运行时如何表现，以及如何设计更可靠的授权系统。
 
-> Status: **Architecture and upstream-audit phase**. No upstream source has been copied into this repository yet. The original project files are intended to use Apache-2.0; upstream dependencies retain their own licenses.
+> **项目状态：** 当前处于架构设计、上游审查与基础验收阶段。尚未将 MASDojo 等上游项目源码复制进本仓库。上游依赖保留各自许可证和版权声明。
 
-## Goals
+## 项目目标
 
-- Use AI for bulk source review, symbol/string triage, call-graph reconstruction, crypto/API classification, trace comparison, test generation, and evidence reports.
-- Keep human work focused on operating tools, running controlled experiments, and validating conclusions.
-- Provide deliberately vulnerable and deliberately hardened targets that we own or are explicitly licensed to modify.
-- Cover Android (Kotlin/Java + JNI/ELF/ARM64) and Windows (.NET + PE/x64/Native).
-- Exercise online activation, device enrollment, seat limits, signed offline licenses, renewal, revocation, integrity checks, and protocol design.
-- Preserve upstream projects as separately attributed dependencies or references; do not silently merge their code or licenses.
+- 让 AI 承担批量源码初筛、符号与字符串检索、调用链梳理、加密/API 识别、Trace 对比、测试生成和证据报告整理。
+- 将人工精力集中在工具操作、受控实验、关键原理理解和结果核验。
+- 提供由我们拥有或明确获准修改的脆弱靶机与加固靶机。
+- 覆盖 Android（Kotlin/Java、JNI、ELF、ARM64）和 Windows（.NET、PE、x64、Native）。
+- 研究在线激活、设备登记、授权席位、离线签名许可证、续期、撤销、完整性校验和授权协议设计。
+- 将上游项目作为独立依赖或参考来源，明确记录许可证和来源，不把不同项目的代码与许可证边界混在一起。
 
-## Non-goals
+## 非目标与实验边界
 
-- No testing against third-party production authorization services.
-- No real accounts, real license keys, or real customer data in labs.
-- No uncontrolled traffic generation or testing of public challenge backends.
-- No claim that client-side reverse engineering can override server-side authorization decisions.
+- 不对第三方生产授权服务开展测试。
+- 不在靶场中使用真实账号、真实许可证密钥或真实客户数据。
+- 不对公开挑战后端进行无控制的流量测试。
+- 不把客户端逆向分析结果等同于服务端授权决策已被改变。
+- 所有动态 Hook、补丁、重打包和授权状态实验，均以本地靶机、模拟服务端和明确授权的测试对象为范围。
 
-## Proposed foundation
+## 技术基础与上游项目
 
-| Role | Project | Decision |
+| 用途 | 项目 | 当前定位 |
 |---|---|---|
-| Lab platform / task grading | [MASDojo](https://github.com/rayhanhanaputra/MASDojo) | Primary platform candidate; Apache-2.0; audit before adopting |
-| Android reverse-engineering targets | [OWASP MAS Crackmes](https://github.com/OWASP/mas-crackmes) | Primary challenge source; retain LGPL-3.0 boundary |
-| Advanced Native practice | [N4TIVE](https://github.com/0xCD4/N4TIVE) | External learning reference only; CC BY-NC 4.0 |
-| Windows Native practice | [My-Simple-Crackme](https://github.com/hovewoof/My-Simple-Crackme) | Optional MIT-licensed reference; verify build before adoption |
+| 靶场平台与任务评分 | [MASDojo](https://github.com/rayhanhanaputra/MASDojo) | Android 实验平台候选；已完成源码审查与部分 CI 验收，安全问题修复前不直接公网部署 |
+| Android 逆向靶题 | [OWASP MAS Crackmes](https://github.com/OWASP/mas-crackmes) | 重点挑战来源；保留 LGPL-3.0 许可证边界 |
+| 高级 Native 练习 | [N4TIVE](https://github.com/0xCD4/N4TIVE) | 外部学习参考；CC BY-NC 4.0 |
+| Windows Native 练习 | [My-Simple-Crackme](https://github.com/hovewoof/My-Simple-Crackme) | 可选 MIT 参考项目；采用前先验证构建 |
 
-The first custom target will be **LicenseLab**: a local-only Android + Windows client pair backed by a mock license server. It will have deterministic fixtures, test accounts, test device identities, and a resettable database.
+第一个原创靶场是 **LicenseLab**：一套仅供本地实验的 Android + Windows 客户端，以及配套模拟授权服务。它将提供确定性测试数据、专用测试账号、测试设备身份和可重置数据库。
 
-## Repository layout
+## MASDojo 上游课程：30 道任务清单
+
+本节将 MASDojo 固定版本中的 30 道任务整理为中文，便于按顺序学习和验收。任务编号、前置关系、难度、预计时间和提交类型以审查时固定的上游任务定义为准。
+
+- 上游仓库：[rayhanhanaputra/MASDojo](https://github.com/rayhanhanaputra/MASDojo)
+- 审查固定版本：`8689d73caa34aba29f9cf3cfd938ac2075abfea7`
+- 课程规模：11 个模块、30 道任务
+- 难度：1～5 星，星级越高表示任务综合程度越高
+- 时间：上游给出的单题预计时间，仅供安排学习节奏
+- **重要：** 下列内容是上游课程任务说明，不代表 ArmorLab-X 已经完成集成，也不代表所有任务都已通过真实模拟器动态验收。构建、评分测试和运行时验收状态请查看本文档后面的审查记录。
+
+### 模块一：实验环境与 APK 初识
+
+#### 01. 实验环境连通性检查
+- **难度 / 预计时间：** ★☆☆☆☆ / 25 分钟
+- **前置任务：** 无
+- **任务目标：** 检查 ADB 是否能连接已 Root 的 Android 模拟器、Frida Server 是否正常响应、设备流量是否经过实验代理。启动靶机后，在代理的 HTTP 历史记录中找到携带就绪令牌的探测请求，识别并解码 Base64 内容。
+- **提交内容：** 解码后的就绪令牌（字符串）。
+- **验收重点：** 令牌必须与当前设备实际发出的值一致，不能只证明工具安装成功。
+
+#### 02. APK 结构与初步侦察
+- **难度 / 预计时间：** ★☆☆☆☆ / 20 分钟
+- **前置任务：** 01
+- **任务目标：** 使用 `pm path` 和 `adb pull` 从设备提取已安装 APK，通过 Apktool 解码；检查 Manifest 中的组件和权限，再检查工作区中的 Recon 版本资源文件，找到隐藏在字符串资源中的 Base64 调试密钥并解码。
+- **提交内容：** 解码后的调试密钥（字符串）。
+- **验收重点：** 能说明 APK 从设备提取、解码和资源检索的基本流程。
+
+### 模块二：静态逆向、接口与字符串分析
+
+#### 03. 寻找硬编码 API 密钥
+- **难度 / 预计时间：** ★☆☆☆☆ / 20 分钟
+- **前置任务：** 02
+- **任务目标：** 从设备提取 VaultBank APK，使用 JADX 反编译自己的专属 APK 副本，检查 BuildConfig 及相关代码，定位编译进客户端的 API 密钥。
+- **提交内容：** 当前用户专属的 API 密钥（字符串）。
+- **验收重点：** 提交值必须匹配当前靶机版本内置的密钥，并理解客户端硬编码密钥无法对 APK 持有者保密。
+
+#### 04. 从 Smali 中恢复隐藏接口
+- **难度 / 预计时间：** ★★☆☆☆ / 30 分钟
+- **前置任务：** 03
+- **任务目标：** 使用 Apktool 反汇编 APK，熟悉 Smali 目录和类结构。在 `DebugApi` 类中定位经过 XOR 混淆、运行时拼接的隐藏管理接口路径，分析其还原逻辑并恢复原始路径。
+- **提交内容：** 恢复出的管理接口路径（字符串）。
+- **验收重点：** 不能只靠搜索明文路径，需要解释混淆数据如何还原。
+
+#### 05. 分析并还原字符串加密
+- **难度 / 预计时间：** ★★★★☆ / 30 分钟
+- **前置任务：** 04
+- **任务目标：** 对比二进制字符串扫描结果与 JADX 反编译结果，定位运行时字符串解码函数；分析 APK 内 XOR 密文和密钥，复现解码过程，恢复当前构建版本中的 `reward` 字符串。
+- **提交内容：** 解码后的 reward 值（字符串）。
+- **验收重点：** 能指出解码函数、密钥和密文的关系，理解字符串混淆只能提高静态分析成本。
+
+### 模块三：Frida 动态分析与运行时逻辑
+
+#### 06. Hook 方法并获取运行时 Flag
+- **难度 / 预计时间：** ★★★☆☆ / 35 分钟
+- **前置任务：** 05
+- **任务目标：** 找到 `DashboardActivity.computeReward` 方法，编写 Frida JavaScript Hook，在方法执行时观察其返回值，并通过 `send()` 将运行时结果传回分析端。
+- **提交内容：** Frida 脚本。
+- **验收重点：** 脚本需要命中正确方法，并报告靶机实际返回的数据。
+
+#### 07. 修改布尔功能门控
+- **难度 / 预计时间：** ★★★☆☆ / 35 分钟
+- **前置任务：** 06
+- **任务目标：** 定位 `FeatureGate.isUnlocked()`，观察其基线状态，编写 Frida Hook 修改本地实验靶机中的返回结果，使受保护的训练奖励路径进入解锁状态。
+- **提交内容：** Frida 脚本。
+- **验收重点：** Runner 应分别确认 Hook 前的锁定状态和 Hook 后的解锁状态。
+
+### 模块四：RASP、设备环境与完整性检测
+
+#### 08. Root 环境检测分析
+- **难度 / 预计时间：** ★★★★☆ / 35 分钟
+- **前置任务：** 07
+- **任务目标：** 分析 VaultBank 对 Root 环境的判断逻辑，找到影响转账训练路径的检测结果，在专用 Root 模拟器中使用 Frida 验证该检测结果对客户端流程的影响。
+- **提交内容：** Frida JavaScript 脚本。
+- **验收重点：** 在本地靶机中验证检测结果变化及对应功能状态。
+
+#### 09. 模拟器与分析沙箱检测
+- **难度 / 预计时间：** ★★★★☆ / 30 分钟
+- **前置任务：** 08
+- **任务目标：** 分析靶机用于判断模拟器或分析沙箱的信号，定位最终汇总环境判断的进程内布尔值，通过 Frida 观察该判断与受保护奖励页面之间的关系。
+- **提交内容：** Frida 脚本。
+- **验收重点：** Runner 检查脚本是否命中正确检测逻辑，以及靶机的奖励状态是否按预期变化。
+
+#### 10. Frida 与调试器检测分析
+- **难度 / 预计时间：** ★★★★★ / 45 分钟
+- **前置任务：** 09
+- **任务目标：** 分析靶机对 Frida 和调试器的检测行为，定位检测触发点及其对应用流程的影响，在受控实验环境中保持动态观测能力并验证受保护功能。
+- **提交内容：** Frida 脚本。
+- **验收重点：** 不仅要让应用启动，还要证明动态观测仍然有效，且目标功能状态可被验证。
+
+#### 11. TracerPid 反调试检测
+- **难度 / 预计时间：** ★★★★★ / 40 分钟
+- **前置任务：** 10
+- **任务目标：** 分析靶机读取 `/proc/self/status` 中 `TracerPid` 的逻辑，理解它与 ptrace、原生调试器及 Frida 附加行为之间的关系，并在本地靶机中验证检测结果。
+- **提交内容：** Frida 脚本。
+- **验收重点：** 在保持受控跟踪观测的情况下，验证 TracerPid 检测逻辑与受保护奖励状态。
+
+#### 12. 签名与篡改完整性检测
+- **难度 / 预计时间：** ★★★★★ / 45 分钟
+- **前置任务：** 11
+- **任务目标：** 定位 `IntegrityChecker.isValidSignature()`，分析靶机如何将当前签名证书摘要与内置摘要比较；理解重新签名或修改 APK 后完整性判定为何变化。
+- **提交内容：** Frida 脚本。
+- **验收重点：** Runner 对比基线完整性失败状态与实验脚本运行后的状态。
+
+#### 13. 本地设备证明结果分析
+- **难度 / 预计时间：** ★★★★★ / 40 分钟
+- **前置任务：** 12
+- **任务目标：** 分析训练应用模拟的 Play Integrity / SafetyNet 风格设备证明流程，定位应用进程内部生成并使用的设备可信判定，理解本地判定与服务端签名证明之间的区别。
+- **提交内容：** Frida 脚本。
+- **验收重点：** 观察靶机本地判定逻辑。注意：本题针对的是训练应用内的本地模拟判断，不代表实际绕过 Google Play Integrity 服务端验证。
+
+#### 14. 修改 APK、重新构建并签名
+- **难度 / 预计时间：** ★★☆☆☆ / 30 分钟
+- **前置任务：** 13
+- **任务目标：** 使用 JADX / Apktool 找到 `DashboardActivity.isPremiumUser` 对应的 Smali 方法，理解其原始返回逻辑；修改本地靶机代码，重新打包、使用测试密钥签名，并上传修改后的 APK，由 Runner 安装后检查 Premium 训练路径。
+- **提交内容：** 修改后重新构建并签名的 APK 文件。
+- **验收重点：** 必须完成 APK 修改、构建、签名和运行时验证，仅提交静态分析得到的 Flag 不算完成。
+
+### 模块五：本地存储与敏感信息
+
+#### 15. SharedPreferences / SQLite 中的敏感信息
+- **难度 / 预计时间：** ★★☆☆☆ / 30 分钟
+- **前置任务：** 14
+- **任务目标：** 使用实验设备的 ADB Shell 检查 VaultBank 应用沙箱，定位 SharedPreferences 中缓存的会话令牌，识别 Base64 编码并解码。重点理解编码不等于加密，以及应用私有目录的保护边界。
+- **提交内容：** 当前设备缓存的会话令牌（Flag）。
+- **验收重点：** 与当前设备实际缓存的令牌一致。
+
+#### 16. 日志中的敏感数据
+- **难度 / 预计时间：** ★★☆☆☆ / 30 分钟
+- **前置任务：** 15
+- **任务目标：** 使用 `adb logcat -d` 导出设备日志，在大量日志中定位调试 HTTP Logger 意外记录的 Authorization 请求头，分析并解码泄露的会话令牌。
+- **提交内容：** 从日志中恢复的会话令牌（Flag）。
+- **验收重点：** 证明敏感凭据确实被写入系统日志。
+
+#### 17. ADB Backup 数据提取
+- **难度 / 预计时间：** ★★☆☆☆ / 30 分钟
+- **前置任务：** 16
+- **任务目标：** 从设备下载目录提取靶机留下的 Android Backup 文件，识别备份文件头和压缩数据结构，完成解压、归档提取，检查应用备份中的私有笔记并恢复账户找回密钥。
+- **提交内容：** 账户恢复密钥（Flag）。
+- **验收重点：** 能说明备份文件的提取与解析过程，并匹配当前应用备份中的数据。
+
+### 模块六：密码学与密钥恢复
+
+#### 18. 使用恢复出的密钥解密数据
+- **难度 / 预计时间：** ★★★☆☆ / 35 分钟
+- **前置任务：** 17
+- **任务目标：** 从反编译后的 BuildConfig 等代码中恢复应用使用的 API 密钥，提取应用沙箱内的 AES-CBC 密文，使用 OpenSSL 等工具按正确参数解密并恢复明文。
+- **提交内容：** 解密后的 Flag。
+- **验收重点：** 明文必须与当前设备保存的加密文件内容一致。
+
+#### 19. 分析并破解弱加密设计
+- **难度 / 预计时间：** ★★★☆☆ / 35 分钟
+- **前置任务：** 18
+- **任务目标：** 分析靶机使用 AES-ECB 的数据加密流程，定位经过 XOR 混淆的硬编码密钥，提取设备内密文，恢复密钥并解密数据。
+- **提交内容：** 解密后的明文 Flag。
+- **验收重点：** 理解 ECB 模式泄露结构信息、客户端硬编码密钥可被提取等设计缺陷。
+
+### 模块七：Android 组件、导出边界与权限
+
+#### 20. 导出组件与 Deep Link 分析
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 19
+- **任务目标：** 检查 APK Manifest，定位本应登录后才能访问的管理 Activity，确认其导出属性、Deep Link 配置和调用方校验情况；在本地设备中验证外部调用能否绕过正常界面流程进入该页面。
+- **提交内容：** 管理页面展示的 Flag。
+- **验收重点：** 说明导出组件的访问边界及缺少调用方校验带来的风险。
+
+#### 21. WebView JavaScript Bridge 分析
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 20
+- **任务目标：** 阅读提供的反编译 `JsBridge.java`，分析 WebView 通过 `addJavascriptInterface` 暴露给网页脚本的 Java 对象，定位返回敏感数据的方法，并静态还原该方法中被混淆的返回值。
+- **提交内容：** 恢复出的敏感值（字符串）。
+- **验收重点：** 说明 WebView 页面脚本与原生 Java 接口之间的信任边界。
+
+#### 22. 泄露数据的 Content Provider
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 21
+- **任务目标：** 检查 APK Manifest 中导出的 Content Provider，确认其访问权限配置；在实验设备上以外部调用方身份查询 Provider，获取返回记录并解码其中的敏感值。
+- **提交内容：** Provider 返回的敏感数据（Flag）。
+- **验收重点：** 证明其他应用可以读取不应公开的数据。
+
+#### 23. Confused Deputy 与权限委托问题
+- **难度 / 预计时间：** ★★★☆☆ / 30 分钟
+- **前置任务：** 22
+- **任务目标：** 分析靶机的权限辅助 Broadcast Receiver，检查它是否导出、是否声明调用权限，以及是否验证广播发送方身份；在实验环境中从低权限调用方触发该组件，观察其返回的提权授权凭据。
+- **提交内容：** 实验授权凭据（Flag）。
+- **验收重点：** 说明受信任组件如何因缺少调用方校验而替低权限调用者执行高权限操作。
+
+### 模块八：网络通信与证书校验
+
+#### 24. SSL Pinning 证书固定机制分析
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 23
+- **任务目标：** 分析 VaultBank 的 OkHttp `CertificatePinner.check()` 证书固定逻辑，观察代理环境下证书不匹配导致的连接失败，并在本地靶机中验证该校验逻辑对受保护功能的影响。
+- **提交内容：** Frida 脚本。
+- **验收重点：** 对比基线证书固定失败与实验脚本运行后的连接状态。
+
+#### 25. 明文 HTTP 流量泄露
+- **难度 / 预计时间：** ★★★☆☆ / 35 分钟
+- **前置任务：** 24
+- **任务目标：** 启动 VaultBank 并通过实验代理观察启动流量，区分 HTTPS CONNECT 隧道和普通 HTTP 请求，定位意外使用明文 HTTP 传输凭据的接口，提取并解码凭据。
+- **提交内容：** 明文请求中泄露的凭据（字符串）。
+- **验收重点：** 证明凭据通过未加密连接离开应用。
+
+#### 26. 拦截并捕获 API 请求
+- **难度 / 预计时间：** ★★★☆☆ / 30 分钟
+- **前置任务：** 25
+- **任务目标：** 启动已在实验环境完成注册的 Pulse 应用，分析服务端签发的设备令牌；配置拦截代理，捕获应用通过明文 HTTP 发送的遥测请求，提取当前用户专属的 `device_token`。
+- **提交内容：** 从当前请求中捕获的设备令牌（字符串）。
+- **验收重点：** Runner 重新运行 Pulse 并核对当前用户对应的实际请求值。
+
+### 模块九：后端 API 与身份认证
+
+#### 27. 后端 IDOR 越权访问
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 26
+- **任务目标：** 在 VaultBank 订单页面捕获订单详情请求，分析其中直接使用的订单 ID；在本地训练 API 中验证服务端是否检查订单归属，并观察更换对象引用后是否能够读取其他测试用户的订单。
+- **提交内容：** 其他测试用户订单中保存的专属 Flag。
+- **验收重点：** 必须通过正在运行的实验 API 验证对象级授权缺陷，不能从本地文件直接读取答案。
+
+#### 28. JWT 身份认证与 Token 伪造缺陷
+- **难度 / 预计时间：** ★★★★☆ / 40 分钟
+- **前置任务：** 27
+- **任务目标：** 分析客户端发送的 JWT 及实验服务端的验证逻辑，检查服务端是否错误信任 Token 自身声明的算法字段；在本地训练 API 中验证无签名 Token 被错误接受时的权限影响。
+- **提交内容：** 管理账本返回的专属 Flag。
+- **验收重点：** 必须通过本地模拟服务端验证，重点理解算法协商错误、签名验证缺失和服务端授权边界。
+
+### 模块十：隐私与第三方 SDK 数据流
+
+#### 29. 第三方 SDK 泄露个人信息
+- **难度 / 预计时间：** ★★★☆☆ / 25 分钟
+- **前置任务：** 28
+- **任务目标：** 观察 VaultBank 启动时发往自有后端及广告、分析 SDK 等第三方主机的请求；区分第一方和第三方域名，定位请求正文中经过编码的用户邮箱，恢复实际泄露的数据。
+- **提交内容：** 被第三方请求带出的邮箱地址（字符串）。
+- **验收重点：** 说明接收方、泄露字段及其离开设备的请求证据。
+
+### 模块十一：综合实战
+
+#### 30. 全链路综合挑战
+- **难度 / 预计时间：** ★★★★★ / 45 分钟
+- **前置任务：** 29
+- **任务目标：** 完成 VaultBank Master Vault 综合挑战。结合前序课程中的 APK 侦察、静态逆向、本地存储与密码学分析、流量拦截、证书固定机制和 API 身份认证分析，定位本地训练 API 的管理入口，并验证完整攻击链最终是否能够访问 Master Vault。
+- **提交内容：** Master Vault 返回的专属 Flag。
+- **验收重点：** Flag 只存在于运行中的实验 API，不在本地文件中。需要提交端到端实验结果，并能解释各阶段证据之间的关联。
+
+## 任务学习与验收规则
+
+1. 按前置任务顺序学习；没有完成前置任务时，不建议直接跳到后续题目。
+2. 每题记录：靶机版本、APK 哈希、工具版本、操作命令、关键日志、输入输出和结论。
+3. 静态分析结论、动态运行结果和服务端验证结果分别记录，不能互相替代。
+4. 评分通过只表示对应任务的检查条件满足，不代表整个靶场的安全性或部署安全性已经通过。
+5. 任务若需要模拟器、Frida、代理或实验 API，必须在本地隔离环境中运行。
+
+## LicenseLab：原创授权系统靶场
+
+MASDojo 主要提供 Android 安全训练任务，不能替代 ArmorLab-X 自己的跨平台授权研究系统。LicenseLab 将独立实现：
+
+- Android Kotlin / JNI / C++ 客户端。
+- Windows .NET / Native C++ 客户端。
+- 本地模拟授权服务端与可重置测试数据库。
+- 在线激活、设备密钥登记、设备数量限制和席位管理。
+- 服务端签名、客户端公钥验签和有期限的离线许可证。
+- 续期、撤销、过期、设备更换和异常状态测试。
+- 可重复的授权协议样本、静态分析目标和动态 Trace 证据。
+
+## 仓库结构
 
 ```text
 ArmorLab-X/
 ├── apps/
-│   ├── android/license-lab/    # Android target (planned)
-│   └── windows/license-lab/    # Windows target (planned)
-├── server/license-lab/         # Local mock licensing service (planned)
+│   ├── android/license-lab/    # Android 靶机（规划中）
+│   └── windows/license-lab/    # Windows 靶机（规划中）
+├── server/license-lab/         # 本地模拟授权服务（规划中）
 ├── runner/
-│   ├── android/                 # Android emulator/device test adapter (planned)
-│   └── windows/                 # Windows process/test adapter (planned)
-├── curriculum/                  # Challenge specifications and acceptance criteria
-├── evidence/templates/          # Evidence and analysis report templates
-├── scripts/                     # Reproducible setup and analysis helpers
-├── third_party/                 # Upstream inventory; no vendored code yet
-└── docs/                        # Architecture, decisions, audit, and roadmap
+│   ├── android/                # Android 模拟器 / 设备测试适配器（规划中）
+│   └── windows/                # Windows 进程与测试适配器（规划中）
+├── curriculum/                 # 课程定义与验收标准
+├── evidence/templates/         # 证据和分析报告模板
+├── scripts/                    # 可复现环境与分析辅助脚本
+├── third_party/                # 上游项目清单；尚未复制上游源码
+└── docs/                       # 架构、决策、审查和路线图
 ```
 
-## Learning workflow
+## AI 辅助逆向工作流
 
-1. **Recon:** AI inventories files, manifests, PE/ELF/DEX metadata, dependencies, and symbols.
-2. **Static analysis:** AI ranks candidate authorization functions and reconstructs call/data flows.
-3. **Dynamic observation:** the learner runs the approved lab target; AI prepares collection scripts and interprets outputs.
-4. **Hypothesis:** record what is known, inferred, and unknown separately.
-5. **Validation:** run a reproducible test against the local target/server.
-6. **Evidence:** store hashes, tool versions, commands, logs, and conclusions.
+1. **初步侦察：** AI 盘点文件、Manifest、PE / ELF / DEX 元数据、依赖和符号。
+2. **静态分析：** AI 排序候选授权函数，整理调用链和数据流。
+3. **动态观测：** 学习者运行获准的本地靶机；AI 准备采集脚本并解释输出。
+4. **提出假设：** 分开记录已证实事实、合理推断和未知事项。
+5. **验证：** 对本地靶机和模拟服务端运行可复现测试。
+6. **证据归档：** 保存哈希、工具版本、命令、日志和结论。
 
-## Current next steps
+## 当前进度与下一步
 
-1. [x] Create the public GitHub repository `07xh/ArmorLab-X`.
-2. [x] Initialize the repository with this scaffold.
-3. [ ] Add pinned upstream references and artifact checksums without copying unreviewed source.
-4. [ ] Run reproducible build and security-boundary audits for MASDojo and OWASP L3/L4.
-5. [ ] Implement the first local-only LicenseLab specification and deterministic tests.
+- [x] 创建公开仓库 `07xh/ArmorLab-X`。
+- [x] 初始化项目结构和基础说明。
+- [x] 固定 MASDojo 上游审查版本并完成 30 道任务的中文梳理。
+- [x] 建立独立审查分支和上游验收工作流。
+- [x] 后端测试、Runner dry-run 测试、前端构建和 Compose 配置检查通过。
+- [x] 训练 APK 构建通过。
+- [ ] 完成完整 Android/KVM Runner 镜像构建与模拟器启动验收。
+- [ ] 修复或隔离 MASDojo 的公网部署安全问题后，再决定是否集成。
+- [ ] 为 LicenseLab 完成首版协议设计、靶机和确定性测试。
+- [ ] 建立 Windows Native / .NET 授权实验课程。
 
-See [the upstream audit](docs/UPSTREAMS.md), [architecture](docs/ARCHITECTURE.md), and [roadmap](docs/ROADMAP.md).
+## 审查与验收记录
+
+- [MASDojo 上游源码审查报告](docs/audits/MASDOJO-2026-12-15.md)
+- [MASDojo 构建与测试验收记录](docs/ACCEPTANCE-RESULTS-2026-12-15.md)
+- [GitHub Actions 工作流](https://github.com/07xh/ArmorLab-X/actions)
+- [MASDojo 固定审查版本](https://github.com/rayhanhanaputra/MASDojo/tree/8689d73caa34aba29f9cf3cfd938ac2075abfea7)
+
+---
+
+**说明：** 本仓库的课程中文说明用于学习导航；具体任务文件、评分实现、靶机行为和许可证仍以对应上游仓库的固定版本为准。ArmorLab-X 自己的原创靶机、Windows 课程和授权实验会单独维护，不会把上游任务误标为本项目原创功能。
