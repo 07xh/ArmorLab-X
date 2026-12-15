@@ -45,7 +45,7 @@ def test_enrollment_issues_device_bound_signed_lease(service):
     public_key = decode_public_key(proof["public_key_b64"])
     claims = verify_lease_token(
         lease["token"],
-        service._public_key,
+        service.public_signing_key,
         issuer=service.settings.issuer,
         audience=service.settings.audience,
         expected_device_key_hash=public_key_hash(public_key_bytes(public_key)),
@@ -201,3 +201,63 @@ def test_concurrent_enrollment_never_exceeds_seat_limit(settings):
 
     assert sorted(results) == ["enrolled", "seat_limit"]
     assert service.account_device_counts("race-account") == {"total": 1, "active": 1}
+
+
+def test_reenrolling_same_active_device_does_not_consume_another_seat(service):
+    private_key = make_device_key()
+    first_proof, first_lease = enroll(service, private_key)
+    second_proof, second_lease = enroll(service, private_key)
+
+    assert second_proof["device_id"] == first_proof["device_id"]
+    assert second_lease["license_id"] == first_lease["license_id"]
+    assert second_lease["lease_version"] == first_lease["lease_version"] + 1
+    assert service.account_device_counts("test-account") == {"total": 1, "active": 1}
+
+
+def test_lease_is_bound_to_the_expected_device_key(service):
+    private_key = make_device_key()
+    _, lease = enroll(service, private_key)
+    another_key = make_device_key()
+
+    with pytest.raises(jwt.InvalidTokenError):
+        verify_lease_token(
+            lease["token"],
+            service.public_signing_key,
+            issuer=service.settings.issuer,
+            audience=service.settings.audience,
+            expected_device_key_hash=public_key_hash(
+                public_key_bytes(another_key.public_key())
+            ),
+            max_lease_seconds=service.settings.lease_seconds,
+        )
+
+
+def test_lease_rejects_wrong_audience(service):
+    private_key = make_device_key()
+    proof, lease = enroll(service, private_key)
+    public_key = decode_public_key(proof["public_key_b64"])
+
+    with pytest.raises(jwt.InvalidTokenError):
+        verify_lease_token(
+            lease["token"],
+            service.public_signing_key,
+            issuer=service.settings.issuer,
+            audience="some-other-client",
+            expected_device_key_hash=public_key_hash(public_key_bytes(public_key)),
+            max_lease_seconds=service.settings.lease_seconds,
+        )
+
+
+def test_admin_revocation_blocks_future_renewal(service):
+    private_key = make_device_key()
+    proof, _ = enroll(service, private_key)
+    service.admin_revoke_device(proof["device_id"])
+
+    challenge = service.create_challenge("renew", proof["device_id"])
+    signature = make_device_proof(private_key, "renew", challenge, proof["device_id"])
+    with pytest.raises(DeviceInactive):
+        service.renew_device(
+            device_id=proof["device_id"],
+            challenge_id=challenge["challenge_id"],
+            proof_b64=signature,
+        )
