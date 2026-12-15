@@ -1,7 +1,5 @@
 # LL-02｜本地功能门控与 VIP 状态
 
-<text></text>
-
 - **难度：** 1/5
 - **前置章节：** LL-01
 - **当前状态：** 待 Hardened / Vulnerable 客户端靶机
