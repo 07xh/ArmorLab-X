@@ -63,6 +63,10 @@ jobs:
         working-directory: server/license-lab
         run: python -m pip install -e ".[test]"
 
+      - name: 运行 Python 服务端测试
+        working-directory: server/license-lab
+        run: python -m pytest -q
+
       - name: 启动仅供 CI 使用的本地合成授权服务
         working-directory: server/license-lab
         env:
