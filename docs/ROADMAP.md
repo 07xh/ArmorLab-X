@@ -28,11 +28,15 @@
 
 ## Phase 3 — LicenseLab v0.1
 
-- [ ] Define local-only API contract and synthetic test accounts.
-- [ ] Implement server-authoritative seat allocation with transaction tests.
-- [ ] Implement Android and Windows device-key enrollment.
-- [ ] Implement signed license grants and bounded offline leases.
-- [ ] Add deterministic integration tests for expiry, revocation, concurrency and reinstall.
+- [x] Define local-only API contract and synthetic test accounts.
+- [x] Implement server-authoritative seat allocation with SQLite write transactions.
+- [x] Implement Ed25519 device-key proof of possession and one-time challenges.
+- [x] Implement EdDSA-signed offline license leases with device-key binding.
+- [x] Implement renewal, client-initiated deactivation and administrator revocation.
+- [x] Add deterministic tests for enrollment, replay, bad signatures, seat limits, concurrency, renewal, deactivation and token tampering.
+- [ ] Add Android Keystore-backed Kotlin client.
+- [ ] Add Windows CNG / DPAPI-backed .NET client.
+- [ ] Add hardened/vulnerable target variants and differential tests.
 
 ## Phase 4 — Native and Windows expansion
 
