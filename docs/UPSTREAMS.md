@@ -32,3 +32,42 @@ Audit date: 2026-12-15. References are pinned to the inspected default-branch co
 ## Audit confidence
 
 This is a repository-structure, metadata, README, build-file, and selected-source audit. It is **not** a full source-code security audit, successful build, or runtime verification. Those are explicit follow-up gates.
+
+## Network and system security candidates (2026-12-16)
+
+The following refs were inspected through upstream GitHub metadata, source files, Docker Compose files and license documents. This is a focused source/configuration review, not a full penetration test or successful runtime verification.
+
+| Project | Inspected ref | License | Decision |
+|---|---|---|---|
+| OWASP Juice Shop | tag v20.5.0, commit ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23 | MIT | First Web target candidate; staged local-only Compose profile; image digest and Windows runtime acceptance pending |
+| Knossos | commit d5c8294560bdf14c56dd1c3706ab014e970aedbf | MIT | Do not run upstream Compose unchanged; candidate pending a reduced, hardened profile |
+| StratoCyberLab | commit 247c707dbc15bda53af9992fbd11f173eb395ebd | GPL-2.0 | UX/curriculum reference only; do not vendor into Apache-2.0 core |
+| Labtainers | commit 51d9f30fb59b2145a8e3400bfed78b74338ec034 | Public-domain framework; per-lab/third-party licenses vary | Curriculum and lab-design reference; review each lab separately |
+| GOAD | commit 74af01eb9916e524557b3e73f390cb670f403ea1 | GPL-3.0 | Deferred to a dedicated host due to GOAD-Light resource requirements |
+
+### Knossos source/configuration findings
+
+1. docker-compose.yml uses variable-default host port mappings such as WEB_PORT=8081, JUICE_PORT=3000, GOPHISH_ADMIN_PORT=3333 and VNC_PORT=5901 without an explicit host IP. .env.example supplies bare port numbers, so Docker's default host binding is not loopback-only. This conflicts with the broad statement in SECURITY.md that the Compose file binds only to localhost. The scoreboard port is explicitly bound to 127.0.0.1, but that does not make the other mappings loopback-only.
+2. The scoreboard service mounts /var/run/docker.sock; its own source uses the Docker SDK for restart, reset, flag replanting and container management. Access to this control page therefore implies highly privileged host Docker control. Do not reuse this panel inside ArmorLab-X.
+3. The reviewed scoreboard/app.py uses the fixed fallback Flask secret pentesttv-lab-local. The reviewed route set showed no user authentication or CSRF protection. This observation is limited to the inspected source paths and is not a claim about every possible deployment wrapper.
+4. scripts/pin-digests.ps1 pins several image variables but omits MYSQL_IMAGE and POSTGRES_IMAGE, while both are consumed by the Compose file. The resulting deployment is not fully digest-pinned by that script.
+5. The full range includes phishing, payload delivery, persistence and C2 components. These are not part of ArmorLab-X's first network-learning phase.
+
+Decision: keep Knossos as a candidate/reference. If adopted, create a reduced ArmorLab-owned Compose profile, bind every published port to 127.0.0.1, remove the upstream Docker-Socket scoreboard, pin every image, and exclude the higher-risk modules from the initial course.
+
+### StratoCyberLab source/configuration findings
+
+- The top-level Dashboard service mounts the host Docker Socket.
+- Its plugin documentation explicitly warns that third-party plugins may mount the Docker Socket and obtain root-equivalent host control.
+- The project is GPL-2.0, so its source remains outside the Apache-2.0 ArmorLab-X core.
+
+Decision: reuse only architectural ideas such as challenge navigation, WebSSH and hint presentation; do not embed its Dashboard or plugin runtime.
+
+### Juice Shop first-target profile
+
+- The v20.5.0 tag resolves to commit ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23.
+- The upstream Dockerfile uses a distroless Node 24 runtime and non-root UID 65532.
+- ArmorLab-X stages its own Compose profile with loopback-only host binding, an internal Docker network, dropped capabilities, no-new-privileges and resource limits.
+- The OCI image digest has not yet been recorded and no Windows host runtime test has been performed.
+
+Decision: remain candidate. The Runner intentionally blocks startup until digest pinning and runtime acceptance are complete.

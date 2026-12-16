@@ -1,0 +1,154 @@
+schema_version = 1
+project = "ArmorLab-X NetworkLab"
+release = "0.1"
+status = "curriculum-design"
+
+[[levels]]
+id = "NP-01"
+title = "隔离环境与实验边界"
+platform = ["network", "linux", "windows"]
+difficulty = 1
+prerequisites = []
+status = "planned"
+objective = "理解靶场、攻击机、目标机和宿主机的边界，能够核验实验范围、网络隔离、端口绑定与重置策略。"
+acceptance = [
+  "画出宿主机、攻击机、靶标和实验网络的关系图",
+  "确认目标地址和 CIDR 来自本地实验清单，而不是自行猜测",
+  "记录靶场启动、停止、重置和数据清理方式"
+]
+evidence = ["lab_scope", "network_topology", "compose_review", "reset_procedure"]
+
+[[levels]]
+id = "NP-02"
+title = "网络基础与协议观察"
+platform = ["network", "linux", "windows"]
+difficulty = 1
+prerequisites = ["NP-01"]
+status = "planned"
+objective = "理解 IPv4、子网、网关、路由、TCP/UDP、DNS、HTTP 和 TLS 的基本交互，并能从本地实验数据解释通信过程。"
+acceptance = [
+  "记录本机实验接口、地址、路由和 DNS 配置",
+  "解释一次本地 DNS 查询和 TCP 连接的主要阶段",
+  "使用合成 PCAP 或本地服务流量标注请求、响应和协议字段"
+]
+evidence = ["ip_configuration", "route_table", "dns_observation", "pcap_annotations"]
+
+[[levels]]
+id = "NP-03"
+title = "资产发现与服务识别"
+platform = ["network", "linux"]
+difficulty = 2
+prerequisites = ["NP-02"]
+status = "planned"
+objective = "仅对实验清单指定的私有网段进行主机发现和服务识别，建立带有时间、范围和工具版本的资产清单。"
+acceptance = [
+  "扫描前记录授权实验 CIDR 和目标范围",
+  "对指定目标完成有限端口与服务版本识别",
+  "将发现结果与实验拓扑对照，并标记误报和未知项"
+]
+evidence = ["approved_scope", "scan_command", "scan_xml", "asset_inventory"]
+
+[[levels]]
+id = "NP-04"
+title = "流量捕获与协议分析"
+platform = ["network", "linux", "windows"]
+difficulty = 2
+prerequisites = ["NP-02"]
+status = "planned"
+objective = "使用 Wireshark 或 tshark 分析实验 PCAP，识别 DNS、TCP、HTTP 和 TLS 元数据，理解明文与加密传输的可见性边界。"
+acceptance = [
+  "标注 DNS 查询、TCP 握手和 HTTP 请求响应的关键字段",
+  "说明 TLS 加密后仍可观察到的元数据及其限制",
+  "对抓包文件计算 SHA-256 并记录过滤条件"
+]
+evidence = ["pcap_sha256", "display_filters", "protocol_timeline", "analysis_notes"]
+
+[[levels]]
+id = "NP-05"
+title = "Web 应用安全测试"
+platform = ["web", "network"]
+difficulty = 2
+prerequisites = ["NP-02", "NP-03"]
+status = "planned"
+objective = "在本地 OWASP Juice Shop 等专用靶标中检查身份认证、访问控制、输入处理、会话和 API 安全，并将发现与修复建议对应。"
+acceptance = [
+  "确认目标只绑定本机回环地址且不对局域网开放",
+  "完成至少一项有明确预期结果的 Web 风险验证",
+  "提供复现证据、影响边界和针对性修复建议"
+]
+evidence = ["target_version", "http_capture", "reproduction_steps", "remediation"]
+
+[[levels]]
+id = "NP-06"
+title = "网络服务与配置审计"
+platform = ["network", "linux", "windows"]
+difficulty = 3
+prerequisites = ["NP-03"]
+status = "planned"
+objective = "审计专用实验服务中的 SSH、SMB、FTP、邮件和数据库服务配置，识别弱配置、暴露面和凭据管理问题。"
+acceptance = [
+  "建立服务、版本、监听地址和访问控制清单",
+  "使用合成账户验证服务访问边界，不使用真实凭据",
+  "提出配置加固方案并记录复测结果"
+]
+evidence = ["service_inventory", "synthetic_account_matrix", "configuration_findings", "retest_log"]
+
+[[levels]]
+id = "NP-07"
+title = "Linux 主机安全"
+platform = ["linux", "network"]
+difficulty = 3
+prerequisites = ["NP-03", "NP-06"]
+status = "planned"
+objective = "在专用 Linux 目标中检查用户组、文件权限、sudo 规则、服务配置、日志和更新状态，并验证修复效果。"
+acceptance = [
+  "记录关键账户、组、权限和服务配置",
+  "定位至少一项由实验预置的主机配置风险",
+  "修复后使用相同检查项复测并比较结果"
+]
+evidence = ["host_inventory", "permission_snapshot", "service_and_log_review", "before_after_hardening"]
+
+[[levels]]
+id = "NP-08"
+title = "Windows 主机与目录服务基础"
+platform = ["windows", "network"]
+difficulty = 3
+prerequisites = ["NP-03", "NP-06"]
+status = "planned"
+objective = "在本地 Windows 虚拟机或专用靶标中检查本地账户、服务权限、共享目录、ACL、事件日志和目录服务基础概念。"
+acceptance = [
+  "记录本地账户、组、服务和共享清单",
+  "解释 SMB 共享权限与 NTFS ACL 的组合效果",
+  "区分单机 Windows 审计与 Active Directory 域环境审计"
+]
+evidence = ["windows_host_inventory", "share_acl_matrix", "event_log_extract", "domain_boundary_notes"]
+
+[[levels]]
+id = "NP-09"
+title = "网络分段与路径分析"
+platform = ["network", "linux", "windows"]
+difficulty = 4
+prerequisites = ["NP-07", "NP-08"]
+status = "planned"
+objective = "在专用多网段靶场中分析 DMZ、内部网和受限区之间的路由与访问控制，理解路径可达性和分段失效风险。"
+acceptance = [
+  "绘制实验网段、网关、访问控制和目标服务关系图",
+  "通过对照测试证明允许与拒绝的访问路径",
+  "提出最小权限分段策略并复测，不触达实验网段之外的系统"
+]
+evidence = ["segmentation_diagram", "route_and_acl_snapshot", "reachability_matrix", "segmentation_retest"]
+
+[[levels]]
+id = "NP-10"
+title = "验证报告与修复复测"
+platform = ["network", "web", "linux", "windows"]
+difficulty = 4
+prerequisites = ["NP-04", "NP-05", "NP-06", "NP-07", "NP-08", "NP-09"]
+status = "planned"
+objective = "将实验发现整理为可复现的安全报告，说明范围、证据、影响、置信度、修复措施和复测结果。"
+acceptance = [
+  "每项发现包含范围、前置条件、复现步骤、原始证据和影响说明",
+  "使用 OBSERVED、INFERRED、UNKNOWN 区分事实与推断",
+  "每项发现给出修复建议和复测结果，避免只给工具输出"
+]
+evidence = ["scope_and_methodology", "finding_records", "evidence_bundle", "remediation_and_retest_report"]

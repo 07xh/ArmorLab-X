@@ -1,70 +1,110 @@
-# ArmorLab X architecture (proposal)
+# ArmorLab-X 统一安全实战平台架构
 
-## System boundary
+## 1. 平台目标
 
-ArmorLab X is a local-first lab. All targets, accounts, license keys, device records, and server state are synthetic and resettable. No target is configured to contact a vendor's production service.
+ArmorLab-X 是本地优先、AI 辅助的安全实战学习平台。它统一课程、Runner、证据和报告流程，但不把不同上游靶场的源码、许可证和运行环境混成一个单体应用。
 
-```text
-                  +-----------------------------+
-                  | AI analysis / evidence layer |
-                  | inventory, xrefs, traces,    |
-                  | crypto classification,      |
-                  | reports and test generation |
-                  +--------------+--------------+
-                                 |
-             +-------------------+-------------------+
-             |                                       |
-    +--------v---------+                    +--------v---------+
-    | Android target   |                    | Windows target   |
-    | Kotlin / JNI     |                    | .NET / PE / C++  |
-    +--------+---------+                    +--------+---------+
-             |                                       |
-             +-------------------+-------------------+
-                                 |
-                     +-----------v-----------+
-                     | Local mock license    |
-                     | service + test DB     |
-                     +-----------+-----------+
-                                 |
-                     +-----------v-----------+
-                     | Test runner / grader  |
-                     | Android + Windows     |
-                     +-----------------------+
-```
+平台覆盖：
 
-## Platform strategy
+- Android：APK、DEX、Kotlin/Java、JNI、ELF、ARM64、Frida、移动端存储与网络。
+- Windows：.NET、PE、x64、Native、DLL、设备密钥和授权机制。
+- 网络渗透：网络基础、资产发现、服务识别、流量分析、Web、网络服务和内网分段。
+- 系统安全：Linux/Windows 主机配置、权限、服务、日志和加固。
+- 授权系统工程：在线激活、设备登记、席位限制、离线签名许可证、续期、撤销和完整性校验。
 
-- Start from MASDojo's self-hosted challenge/grading model only after a reproducible build and security review.
-- Keep OWASP Crackmes as independent black-box challenge targets; preserve upstream provenance and license boundaries.
-- Add an ArmorLab-owned LicenseLab app pair and mock server rather than modifying OWASP apps to pretend they are license products.
-- Add a Windows runner adapter separately; do not force Android emulator assumptions into Windows execution.
+## 2. 统一架构
 
-## LicenseLab authorization model
+~~~text
+ArmorLab-X
+|
++-- Curriculum
+|   +-- MASDojo / Android
+|   +-- LicenseLab / Android + Windows + Server
+|   +-- NetworkLab / Network + Web + Linux + Windows
+|
++-- Learning Contract
+|   +-- prerequisites / difficulty / status
+|   +-- hint tiers / no-spoiler mode
+|   +-- acceptance / grader contract
+|
++-- Evidence & Reporting
+|   +-- OBSERVED / INFERRED / UNKNOWN
+|   +-- artifact hashes / tool versions / logs
+|   +-- findings / remediation / retest
+|
++-- Local Runner Layer
+    +-- Android Runner
+    +-- Windows Runner
+    +-- Network Runner
+         +-- Docker Compose adapter
+         +-- Linux VM adapter (planned)
+         +-- Windows VM adapter (planned)
+         |
+         +-- isolated upstream targets
+             +-- Juice Shop (candidate)
+             +-- Knossos (audit required)
+             +-- Labtainers (separate VM reference)
+             +-- GOAD (deferred)
+~~~
 
-1. Device enrollment creates a per-install device key pair.
-2. The server stores the device public key and account/device relationship.
-3. The server enforces seat count transactionally and is the source of truth.
-4. The server signs a short-lived license grant; clients verify using a pinned public key.
-5. Offline mode uses a bounded lease with explicit expiry and last-renewal metadata.
-6. Revocation takes effect online immediately and offline at the next lease boundary.
-7. Device fingerprints are diagnostic/risk signals, not the sole proof of device identity.
-8. Test fixtures provide deterministic keys, timestamps, device IDs, and expected results.
+课程章节只声明 lab_id 和证据要求，不直接执行任意系统命令。靶场生命周期由 Runner 管理，统一 UI 后续再调用受限 Runner 接口。
 
-## Security test matrix
+## 3. 核心组件
 
-- Enrollment: new device, duplicate enrollment, key rotation, reinstall, device loss.
-- Seat control: at limit, over limit, concurrent enrollments, unbind/rebind, stale records.
-- License: valid, altered payload, invalid signature, wrong audience, wrong device key, expiry, not-yet-valid, revoked, unsupported version.
-- Offline: no network, clock skew, lease expiry, renewal failure, rollback attempt.
-- Integrity: modified DEX/SO/EXE, signature mismatch, corrupted resources, debug build.
-- Protocol: nonce reuse, replay, timestamp boundary, malformed payload, server error, rate limit.
+### Curriculum
 
-## Evidence contract
+- 维护章节、难度、前置依赖、学习目标、分层提示和验收条件。
+- 状态分为 planned、implemented、verified。
+- 不将讲义完成误报为靶场可用。
 
-Every finding must be tagged as one of:
+### Lab Catalog
 
-- `OBSERVED`: directly seen in source, runtime logs, or a reproducible test.
-- `INFERRED`: likely explanation supported by evidence but not yet tested.
-- `UNKNOWN`: unavailable without server source, additional instrumentation, or a controlled experiment.
+- 唯一事实来源为 labs/catalog.toml。
+- 记录上游 URL、固定 ref/commit、许可证、镜像引用与 digest、运行时、资源需求、隔离策略和验收状态。
+- candidate、UNPINNED 或 digest 缺失的目标不得启动。
+- 不同许可证的上游项目保持独立，不复制 GPL 源码到 Apache-2.0 主体。
 
-Every report records artifact SHA-256, upstream commit, tool versions, commands, environment, expected result, actual result, and limitations.
+### Runner
+
+- Android Runner 管理 APK、模拟器、Logcat、Frida 记录和证据采集。
+- Windows Runner 管理本地实验程序、进程/模块清单和调试证据。
+- Network Runner 管理 Docker Compose 或专用 VM 生命周期。
+- 所有 Runner 只接受 allow-list 中的目标 ID，不接受任意 shell、路径或 Docker 参数。
+- reset 只影响当前 lab_id 的专属资源。
+
+### AI Mentor
+
+- 解释用户提供的源码、工具输出、请求响应和日志。
+- 按观察点、原理提示、工具提示、完整讲解分层输出。
+- 生成测试计划和证据报告，但不自动对网络目标发起扫描、利用、爆破或横向移动。
+- 不持有 Docker Socket、任意 shell 或宿主机管理权限。
+
+## 4. 网络靶场隔离基线
+
+- 漏洞目标默认只绑定宿主机 127.0.0.1；内部服务只加入专用实验网络。
+- 默认阻断漏洞目标公网出站，镜像下载在目标启动前完成。
+- 禁止目标或攻击机容器挂载 Docker Socket、宿主机敏感目录或设备。
+- 禁止 host network、privileged、host PID/IPC 和无必要的 Linux capabilities。
+- 每个 lab_id 使用独立容器、网络和卷；reset 不得触碰其他项目资源。
+- 启动前检查镜像 digest、端口冲突、资源余量、健康检查和隔离规则；任一关键检查失败则拒绝启动。
+
+## 5. LicenseLab 授权模型
+
+1. 设备登记创建每安装实例的设备密钥对。
+2. 服务端保存设备公钥和账号/设备关系。
+3. 服务端通过事务强制执行设备席位限制。
+4. 服务端签发短期许可证，客户端使用固定公钥验签。
+5. 离线模式使用有明确到期时间的有限租约。
+6. 在线撤销立即生效，离线撤销在租约边界生效。
+7. 设备指纹只作为风险信号，不作为唯一设备身份凭证。
+8. 测试夹具提供确定性密钥、时间戳、设备 ID 和预期结果。
+
+## 6. 证据契约
+
+每项发现必须标记：
+
+- OBSERVED：直接从源码、运行日志或可重复测试中观察到。
+- INFERRED：有证据支持，但尚未直接验证。
+- UNKNOWN：缺少源码、动态采集或受控实验，暂时无法确认。
+
+每份报告记录样本 SHA-256、上游 commit、工具版本、命令、环境、预期结果、实际结果和限制条件。
