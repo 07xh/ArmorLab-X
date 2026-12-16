@@ -4,7 +4,7 @@
 
 ArmorLab-X 面向个人学习、研究和自建靶场。平台优先复用经过审查的开源课程和靶场，通过统一课程目录、Runner 适配器、AI 辅助分析、证据链和实验报告组织学习。AI 优先承担文件初筛、反编译解释、调用链整理、协议分析、测试生成和证据报告；学习者负责工具操作、受控实验和关键结论核验。
 
-> **当前状态（2026-12-16）：** LicenseLab Python 本地授权服务 v0.1 已实现并通过 18 项自动化测试；MASDojo Android 课程为 11 章 / 30 题；LicenseLab 自研课程为 12 章；新增 NetworkLab 课程设计为 10 章。Network Runner、统一学习 UI 和网络靶场部署验收仍在开发。课程讲义建立不等于靶场已经可运行。
+> **当前状态（2026-12-16）：** LicenseLab Python 本地授权服务 v0.1 已实现并通过 18 项自动化测试；MASDojo Android 课程为 11 章 / 30 题；LicenseLab 自研课程为 12 章；新增 NetworkLab 课程设计为 10 章。Network Runner CLI 骨架已建立；当前所有候选靶场均因 digest 或运行验收未完成而被 Runner 拒绝启动。统一学习 UI 和宿主机实测仍在开发。课程讲义建立不等于靶场已经可运行。
 
 ## 项目方向
 
@@ -91,10 +91,11 @@ ArmorLab-X/
 ├── runner/
 │   ├── android/                   # Android Runner（待开发）
 │   ├── windows/                   # Windows Runner（待开发）
-│   └── network/                   # Network Runner 接口设计
+│   └── network/                   # Network Runner CLI 与适配器
 ├── labs/
 │   ├── README.md                  # 靶场目录规则
-│   └── catalog.toml               # 上游靶场候选清单
+│   └── catalog.toml               # 唯一上游靶场清单
+│   └── compose/juice-shop/        # 本地隔离 Compose 配置
 ├── curriculum/
 │   ├── masdojo/modules/           # Android 上游课程
 │   ├── licenselab/chapters/       # 原创授权课程
@@ -128,7 +129,7 @@ ArmorLab-X/
 | Windows .NET / Native 客户端 | 待开发 |
 | Hardened / Vulnerable 双版本靶机 | 待开发 |
 | Android / Windows Runner | 待开发 |
-| Network Runner | 接口设计阶段 |
+| Network Runner | CLI 骨架已建立；未 verified 目标全部阻断 |
 
 ## 重要文档
 
@@ -145,7 +146,7 @@ ArmorLab-X/
 
 - MASDojo：Android 训练平台参考，Apache-2.0。
 - OWASP MAS Crackmes：Android 逆向目标，保留 LGPL-3.0 边界。
-- OWASP Juice Shop：Web 靶标候选，MIT，待固定版本和运行验收。
+- OWASP Juice Shop：v20.5.0 上游 commit 已固定；OCI digest 和 Windows 运行验收待完成，仍为 candidate。
 - Knossos：多网段靶场候选，MIT，待完整安全审查。
 - Labtainers：网络与系统实验参考；框架公有领域，具体实验含第三方许可。
 - StratoCyberLab：GPL-2.0，作为架构参考，不直接合并其源码。
