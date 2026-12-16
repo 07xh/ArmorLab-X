@@ -1,0 +1,72 @@
+schema_version = 1
+catalog_status = "candidate-review"
+
+[[labs]]
+id = "juice-shop"
+name = "OWASP Juice Shop"
+category = ["web", "api"]
+upstream_url = "https://github.com/juice-shop/juice-shop"
+license = "MIT"
+upstream_ref = "UNPINNED"
+image_digest = "UNPINNED"
+runtime = "docker-compose"
+status = "candidate"
+isolation_profile = "loopback-only"
+requires_security_review = true
+notes = "优先作为第一批 Web 靶标；固定版本、镜像 digest、Compose 配置和重置行为后才能进入 audited/verified。"
+
+[[labs]]
+id = "knossos"
+name = "Knossos"
+category = ["network", "linux", "web", "internal-segmentation"]
+upstream_url = "https://github.com/pentest-tv/knossos"
+license = "MIT"
+upstream_ref = "UNPINNED"
+image_digest = "UNPINNED"
+runtime = "docker-compose"
+status = "candidate"
+isolation_profile = "isolated-multi-network"
+requires_security_review = true
+notes = "项目较新；审查 Docker Socket、端口映射、镜像 digest、目标脚本、Flag 服务、重置和第三方依赖。"
+
+[[labs]]
+id = "stratocyberlab-reference"
+name = "StratoCyberLab"
+category = ["cyber-range", "learning-platform"]
+upstream_url = "https://github.com/stratosphereips/stratocyberlab"
+license = "GPL-2.0"
+upstream_ref = "UNPINNED"
+image_digest = "NOT-APPLICABLE"
+runtime = "docker-compose"
+status = "reference-only"
+isolation_profile = "separate-deployment"
+requires_security_review = true
+notes = "仅参考课程交互、WebSSH、插件和 AI 助手设计；不直接合并 GPL-2.0 代码。其控制面涉及 Docker Socket，独立部署前必须审查。"
+
+[[labs]]
+id = "labtainers-reference"
+name = "Labtainers"
+category = ["network", "traffic-analysis", "linux", "reverse-engineering"]
+upstream_url = "https://github.com/mfthomps/Labtainers"
+license = "public-domain-framework-with-third-party-licenses"
+upstream_ref = "UNPINNED"
+image_digest = "NOT-APPLICABLE"
+runtime = "linux-vm"
+status = "reference-only"
+isolation_profile = "dedicated-vm"
+requires_security_review = true
+notes = "框架代码许可不代表所有实验和第三方容器都使用同一许可证；逐实验核查许可和运行依赖。"
+
+[[labs]]
+id = "goad"
+name = "Game of Active Directory"
+category = ["windows", "active-directory", "internal-network"]
+upstream_url = "https://github.com/Orange-Cyberdefense/GOAD"
+license = "GPL-3.0"
+upstream_ref = "UNPINNED"
+image_digest = "NOT-APPLICABLE"
+runtime = "virtual-machines"
+status = "deferred"
+isolation_profile = "dedicated-host-only"
+requires_security_review = true
+notes = "当前 16GB 主机不满足 GOAD-Light 文档给出的 20GB RAM 建议；待专用主机或远程隔离环境。"
