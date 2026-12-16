@@ -67,8 +67,18 @@ def preflight_reasons(lab: dict[str, Any]) -> list[str]:
     reasons: list[str] = []
     if lab.get("status") != "verified":
         reasons.append(f"catalog status is {lab.get('status')!r}; only verified labs may start")
-    if not DIGEST_RE.fullmatch(str(lab.get("image_digest", ""))):
+    digest = str(lab.get("image_digest", ""))
+    if not DIGEST_RE.fullmatch(digest):
         reasons.append("image_digest is not a pinned sha256 digest")
+    image_ref = lab.get("image_ref")
+    if not isinstance(image_ref, str) or not image_ref:
+        reasons.append("image_ref is missing")
+    elif DIGEST_RE.fullmatch(digest) and f"@{digest}" not in image_ref:
+        reasons.append("image_ref does not contain the catalog-pinned digest")
+    if lab.get("outbound_policy") != "blocked":
+        reasons.append("target outbound policy must be blocked")
+    if not str(lab.get("host_bind", "")).startswith("127.0.0.1:"):
+        reasons.append("host_bind must use the loopback address")
     if lab.get("runtime") != "docker-compose":
         reasons.append(f"unsupported runtime: {lab.get('runtime')!r}")
     try:
@@ -78,6 +88,8 @@ def preflight_reasons(lab: dict[str, Any]) -> list[str]:
         return reasons
 
     compose = compose_file.read_text(encoding="utf-8")
+    if image_ref and f"image: {image_ref}" not in compose:
+        reasons.append("Compose image reference does not match catalog image_ref")
     if "127.0.0.1:" not in compose:
         reasons.append("Compose must publish host ports on 127.0.0.1 only")
     if "internal: true" not in compose:
@@ -94,6 +106,10 @@ def preflight_reasons(lab: dict[str, Any]) -> list[str]:
         reasons.append("host device mappings are forbidden")
     if "no-new-privileges:true" not in compose:
         reasons.append("no-new-privileges must be enabled")
+    if "- ALL" not in compose:
+        reasons.append("all Linux capabilities must be dropped")
+    if "healthcheck:" not in compose:
+        reasons.append("a container healthcheck is required")
     if re.search(r"(?m)^\s*-\s*[A-Za-z0-9._/-]+:[^:]+\s*$", compose):
         reasons.append("host bind mounts are not allowed in the first-party target profile")
     if re.search(r"(?m)^\s*image:\s+\S+:latest\s*$", compose):
