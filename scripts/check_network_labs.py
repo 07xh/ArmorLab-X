@@ -65,11 +65,12 @@ def main() -> int:
                 required = {
                     "loopback-only host binding": "127.0.0.1:3000:3000",
                     "internal Docker network": "internal: true",
-                    "drop all capabilities": "cap_drop:",
+                    "drop all capabilities": "- ALL",
                     "no-new-privileges": "no-new-privileges:true",
                     "memory limit": "mem_limit:",
                     "CPU limit": "cpus:",
                     "PID limit": "pids_limit:",
+                    "healthcheck": "healthcheck:",
                 }
                 for label, marker in required.items():
                     if marker not in compose:
@@ -87,8 +88,15 @@ def main() -> int:
                         errors.append(f"juice-shop Compose contains forbidden {label}")
                 if re.search(r"(?m)^\s*image:\s+\S+:latest\s*$", compose):
                     errors.append("juice-shop Compose must not use a floating latest tag")
-                if "bkimminich/juice-shop:v20.5.0" not in compose:
-                    errors.append("juice-shop Compose image must match reviewed v20.5.0 tag")
+                image_ref = juice.get("image_ref")
+                if not isinstance(image_ref, str) or f"image: {image_ref}" not in compose:
+                    errors.append("juice-shop Compose image must match catalog image_ref")
+                if not isinstance(image_ref, str) or "latest" in image_ref:
+                    errors.append("juice-shop image_ref must not be a floating latest tag")
+                if juice.get("host_bind") != "127.0.0.1:3000":
+                    errors.append("juice-shop host_bind must be loopback-only")
+                if juice.get("outbound_policy") != "blocked":
+                    errors.append("juice-shop outbound_policy must be blocked")
 
     if errors:
         print("Network lab validation: FAILED")
