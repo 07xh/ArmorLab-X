@@ -7,13 +7,18 @@ name = "OWASP Juice Shop"
 category = ["web", "api"]
 upstream_url = "https://github.com/juice-shop/juice-shop"
 license = "MIT"
-upstream_ref = "UNPINNED"
+upstream_ref = "v20.5.0"
+upstream_commit = "ab1f9935be5aaaaab0e9f9cfe5daf6f237764f23"
+image_ref = "bkimminich/juice-shop:v20.5.0"
 image_digest = "UNPINNED"
 runtime = "docker-compose"
+compose_file = "labs/compose/juice-shop/docker-compose.yml"
+host_bind = "127.0.0.1:3000"
+outbound_policy = "blocked"
 status = "candidate"
 isolation_profile = "loopback-only"
 requires_security_review = true
-notes = "优先作为第一批 Web 靶标；固定版本、镜像 digest、Compose 配置和重置行为后才能进入 audited/verified。"
+notes = "Reviewed upstream release and staged a local-only Compose profile. Image digest, Docker Compose CI validation and Windows host runtime acceptance are still pending; Runner must reject this candidate until all gates pass."
 
 [[labs]]
 id = "knossos"
@@ -21,13 +26,14 @@ name = "Knossos"
 category = ["network", "linux", "web", "internal-segmentation"]
 upstream_url = "https://github.com/pentest-tv/knossos"
 license = "MIT"
-upstream_ref = "UNPINNED"
+upstream_ref = "d5c8294560bdf14c56dd1c3706ab014e970aedbf"
+upstream_commit = "d5c8294560bdf14c56dd1c3706ab014e970aedbf"
 image_digest = "UNPINNED"
 runtime = "docker-compose"
 status = "candidate"
 isolation_profile = "isolated-multi-network"
 requires_security_review = true
-notes = "项目较新；审查 Docker Socket、端口映射、镜像 digest、目标脚本、Flag 服务、重置和第三方依赖。"
+notes = "Source audit found wildcard host port defaults conflicting with SECURITY.md, Docker Socket mounted in scoreboard, static fallback Flask secret, no auth/CSRF in reviewed control routes, and pin script omissions for MYSQL_IMAGE/POSTGRES_IMAGE. Do not run the upstream Compose file unchanged."
 
 [[labs]]
 id = "stratocyberlab-reference"
@@ -35,13 +41,14 @@ name = "StratoCyberLab"
 category = ["cyber-range", "learning-platform"]
 upstream_url = "https://github.com/stratosphereips/stratocyberlab"
 license = "GPL-2.0"
-upstream_ref = "UNPINNED"
+upstream_ref = "247c707dbc15bda53af9992fbd11f173eb395ebd"
+upstream_commit = "247c707dbc15bda53af9992fbd11f173eb395ebd"
 image_digest = "NOT-APPLICABLE"
 runtime = "docker-compose"
 status = "reference-only"
 isolation_profile = "separate-deployment"
 requires_security_review = true
-notes = "仅参考课程交互、WebSSH、插件和 AI 助手设计；不直接合并 GPL-2.0 代码。其控制面涉及 Docker Socket，独立部署前必须审查。"
+notes = "Reference only for curriculum UX, WebSSH and AI mentor patterns. Dashboard mounts Docker Socket; plugin documentation warns of root-equivalent host access. Do not vendor GPL-2.0 source into the Apache-2.0 project."
 
 [[labs]]
 id = "labtainers-reference"
@@ -49,13 +56,14 @@ name = "Labtainers"
 category = ["network", "traffic-analysis", "linux", "reverse-engineering"]
 upstream_url = "https://github.com/mfthomps/Labtainers"
 license = "public-domain-framework-with-third-party-licenses"
-upstream_ref = "UNPINNED"
+upstream_ref = "51d9f30fb59b2145a8e3400bfed78b74338ec034"
+upstream_commit = "51d9f30fb59b2145a8e3400bfed78b74338ec034"
 image_digest = "NOT-APPLICABLE"
 runtime = "linux-vm"
 status = "reference-only"
 isolation_profile = "dedicated-vm"
 requires_security_review = true
-notes = "框架代码许可不代表所有实验和第三方容器都使用同一许可证；逐实验核查许可和运行依赖。"
+notes = "The framework is public domain as a US government work, but individual labs and bundled third-party components can have separate licenses. Review each exercise before reuse."
 
 [[labs]]
 id = "goad"
@@ -63,10 +71,11 @@ name = "Game of Active Directory"
 category = ["windows", "active-directory", "internal-network"]
 upstream_url = "https://github.com/Orange-Cyberdefense/GOAD"
 license = "GPL-3.0"
-upstream_ref = "UNPINNED"
+upstream_ref = "74af01eb9916e524557b3e73f390cb670f403ea1"
+upstream_commit = "74af01eb9916e524557b3e73f390cb670f403ea1"
 image_digest = "NOT-APPLICABLE"
 runtime = "virtual-machines"
 status = "deferred"
 isolation_profile = "dedicated-host-only"
 requires_security_review = true
-notes = "当前 16GB 主机不满足 GOAD-Light 文档给出的 20GB RAM 建议；待专用主机或远程隔离环境。"
+notes = "GOAD-Light documentation recommends at least 20 GB RAM and substantial disk; defer on the current 16 GB laptop."
