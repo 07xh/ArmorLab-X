@@ -1,0 +1,40 @@
+name: NetworkLab checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "curriculum/network/**"
+      - "labs/**"
+      - "runner/network/**"
+      - "scripts/check_network_*.py"
+      - ".github/workflows/network-lab-check.yml"
+  pull_request:
+    paths:
+      - "curriculum/network/**"
+      - "labs/**"
+      - "runner/network/**"
+      - "scripts/check_network_*.py"
+      - ".github/workflows/network-lab-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate NetworkLab curriculum and prerequisite graph
+        run: python scripts/check_network_curriculum.py
+      - name: Validate lab catalog and Compose isolation profile
+        run: python scripts/check_network_labs.py
+      - name: Run Network Runner unit tests
+        run: python -m unittest discover -s runner/network -p "test_*.py" -v
+      - name: Validate staged Juice Shop Compose file
+        run: docker compose -f labs/compose/juice-shop/docker-compose.yml config --quiet
