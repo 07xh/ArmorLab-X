@@ -1,0 +1,25 @@
+name: armorlab-juice-shop
+
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    container_name: armorlab-juice-shop
+    user: "65532:0"
+    init: true
+    restart: "no"
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks:
+      - lab
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    mem_limit: 768m
+    cpus: 1.0
+
+networks:
+  lab:
+    name: armorlab-juice-shop-net
+    internal: true
