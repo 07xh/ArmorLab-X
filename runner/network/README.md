@@ -1,51 +1,64 @@
 # Network Runner adapter
 
-**状态：** 接口设计阶段，尚无可运行实现。
+**状态：** 本地 CLI 骨架已实现；当前没有任何网络靶场达到 verified，因此 Runner 会拒绝启动所有候选目标。
 
-Network Runner 将本地网络靶场的生命周期接入 ArmorLab-X 统一课程与证据系统。它不负责开发漏洞目标，也不把 AI 导师变成自动攻击代理。
+## 当前实现
 
-## 责任边界
+- 从 labs/catalog.toml 读取唯一靶场清单。
+- 只接受清单中的 lab_id，不接受任意 Compose 文件路径、Docker 参数或 shell 命令。
+- 只有 status=verified、上游 ref 固定、镜像 sha256 digest 固定且 Compose 安全检查通过的目标才允许执行生命周期操作。
+- 支持 list、doctor、preflight、start、status、stop、reset。
+- start 和 reset 必须显式传入 --confirm。
+- 支持 --dry-run；dry-run 不会启动或停止容器。
+- 不在 Web 服务或 AI Mentor 中挂载 Docker Socket。
 
-- 读取经过审查的 labs/catalog.toml。
-- 在用户明确启动后执行环境预检和靶场生命周期操作。
-- 记录容器/虚拟机状态、目标地址、固定镜像版本和运行日志。
-- 将实验元数据与脱敏证据写入统一 evidence 格式。
-- 支持停止、重置和清理，并报告实际结果。
+## 环境要求
 
-## 适配器接口（设计）
+- Windows 10/11。
+- Docker Desktop，使用 WSL2 后端。
+- Python 3.11 或更新版本。
 
-每个运行时适配器应提供等价操作：
+## 命令
 
-- list_labs：列出可用实验及状态。
-- preflight(lab_id)：验证 Docker/VM 运行时、资源、版本、端口和网络策略。
-- start(lab_id)：启动指定实验。
-- status(lab_id)：返回 STOPPED、STARTING、READY、DEGRADED、STOPPING 或 FAILED。
-- stop(lab_id)：停止指定实验。
-- reset(lab_id)：清理实验数据并恢复初始状态；执行前必须确认。
-- collect_evidence(lab_id)：收集状态、版本、健康检查和用户选择的实验日志。
+在仓库根目录运行：
 
-该接口是设计约定，不代表以上函数已经实现。
+- python runner/network/labctl.py list
+- python runner/network/labctl.py doctor
+- python runner/network/labctl.py preflight juice-shop
+- python runner/network/labctl.py --dry-run start juice-shop
+- python runner/network/labctl.py start juice-shop --confirm
+- python runner/network/labctl.py status juice-shop
+- python runner/network/labctl.py stop juice-shop
+- python runner/network/labctl.py reset juice-shop --confirm
 
-## 安全要求
+当前 preflight 对 Juice Shop 返回 BLOCKED 是预期行为：镜像 digest 未固定，catalog 状态仍是 candidate，不能启动。
 
-1. 目标服务默认只绑定 127.0.0.1；内部服务只加入专用实验网络。
-2. 不使用 host network，不把 Docker Socket 挂载到攻击机或目标容器。
-3. 不默认使用 privileged、host PID、host IPC、设备直通或宿主机敏感目录挂载。
-4. 实验容器默认禁止公网出站；确需联网下载镜像时，在启动实验前完成下载，不在漏洞目标运行时开放通用出站。
-5. AI 导师没有 shell、Docker API 或任意命令执行权限。AI 可解释证据、提出下一步观察建议；执行操作由用户在实验攻击机内明确完成。
-6. 容器管理权限只属于本机 Runner 控制面；若后续采用服务进程，必须经最小权限 broker 转发有限操作，不直接暴露 Docker Socket。
-7. reset 只作用于当前 lab_id 的专用网络、容器和卷，不得清理其他项目资源。
-8. 每次启动都记录 catalog 版本、镜像 digest、端口映射和隔离策略。
+## 第一批目标
 
-## 首批运行时
+OWASP Juice Shop v20.5.0 的本地 Compose 配置已暂存，具备以下静态约束：
 
-- Docker Compose：优先用于 Juice Shop 等 Web 与网络服务靶标。
-- VM adapter：后续用于 Windows 主机、Linux 主机和 Active Directory 环境。
-- 不把 Docker 容器内核行为当作真实 Windows/Linux 内核漏洞的等价验证。
+- 仅发布 127.0.0.1:3000。
+- 只加入 internal Docker bridge。
+- 使用上游非 root 用户 65532。
+- 删除全部 Linux capabilities。
+- 启用 no-new-privileges。
+- 设置 CPU、内存和 PID 限制。
+- 不挂载 Docker Socket、宿主机目录或设备。
 
-## 完成标准
+这只是配置审查结果，不等于镜像 digest 已固定或 Windows 主机运行已成功。
 
-- 对每个 lab_id 有启动、状态、停止、重置和失败路径测试。
-- 端口和网络隔离检查失败时拒绝启动。
-- 重置只删除该实验专属资源。
-- 运行结果可重复，日志和证据能追溯到固定镜像 digest。
+## 验收门槛
+
+1. 记录上游 tag 对应 commit 和许可证。
+2. 获取并固定 OCI 镜像 sha256 digest，Compose image 必须使用该 digest。
+3. CI 验证 Compose 配置和隔离规则。
+4. 在用户 Windows + Docker Desktop 环境完成启动、健康检查、浏览器访问、停止和 reset。
+5. 验证 reset 只影响本实验专属容器、网络和卷。
+6. 保存镜像 digest、端口映射、容器状态和运行日志后，才把 catalog 状态提升为 verified。
+
+## 安全边界
+
+- 不允许目标端口绑定到 0.0.0.0 或宿主机 LAN 地址。
+- 不允许 host network、privileged、Docker Socket、host device 或不必要的宿主机目录挂载。
+- 默认禁止漏洞目标访问公网。
+- AI Mentor 只能解释用户提供的输出和证据，不获得任意 shell、Docker API 或自动攻击执行权限。
