@@ -1,6 +1,6 @@
 # NetworkLab 与统一靶场架构
 
-**状态：** 设计基线；不代表 Network Runner 或统一前端已实现。
+**状态：** 统一课程线、靶场目录和本地 Runner CLI 骨架已建立；尚无网络靶场达到 verified，当前 Runner 会拒绝启动所有候选目标。
 
 ## 1. 目标
 
@@ -26,19 +26,29 @@ ArmorLab-X
     +-- Windows Runner
     +-- Network Runner
          +-- Docker Compose adapter
-         +-- Linux VM adapter
-         +-- Windows VM adapter
+         +-- Linux VM adapter (planned)
+         +-- Windows VM adapter (planned)
          |
          +-- isolated upstream targets
-             +-- Juice Shop
-             +-- Knossos (after audit)
-             +-- Labtainers (separate VM)
+             +-- Juice Shop (candidate)
+             +-- Knossos (audit required)
+             +-- Labtainers (separate VM reference)
              +-- GOAD (deferred)
 ~~~
 
 课程与 Runner 之间通过 lab_id 和 evidence contract 关联。课程本身不直接启动任意命令，也不持有 Docker 管理权限。
 
-## 3. 组件职责
+## 3. 当前实现
+
+- NetworkLab 10 章课程和前置依赖图已存在。
+- labs/catalog.toml 是唯一靶场清单。
+- Juice Shop v20.5.0 的本地 Compose 配置已暂存，限制为 127.0.0.1:3000、internal Docker bridge、非 root 用户、cap_drop ALL、no-new-privileges 和资源上限。
+- runner/network/labctl.py 已实现 list、doctor、preflight、start、status、stop、reset 的 CLI 骨架。
+- Runner 只允许 status=verified、上游 ref 固定、镜像 digest 固定且 Compose 安全检查通过的条目。
+- Juice Shop 当前仍为 candidate，镜像 digest 未固定，实际 Windows 主机运行尚未验收，因此 preflight 必须返回 BLOCKED。
+- 尚未实现统一学习 UI、Web API Runner 控制面、VM 生命周期适配器或证据自动采集。
+
+## 4. 组件职责
 
 ### Curriculum
 
@@ -66,19 +76,19 @@ ArmorLab-X
 - 不自动对网络目标发起扫描、利用、爆破或横向移动。
 - 任何执行动作由学习者在明确的本地实验环境中操作。
 
-## 4. 靶场候选决策
+## 5. 上游项目审计结论
 
 | 项目 | 用途 | 当前决定 |
 |---|---|---|
-| OWASP Juice Shop | 第一批 Web/API 目标 | candidate；固定镜像并审查 Compose 后优先验收 |
-| Knossos | 多网段网络服务实验 | candidate；先完整安全审计 |
+| OWASP Juice Shop | 第一批 Web/API 目标 | candidate；tag 已固定到 v20.5.0，OCI digest 和主机运行验收待完成 |
+| Knossos | 多网段网络服务实验 | candidate；发现端口绑定、Docker Socket、默认密钥和镜像固定问题，不运行原版 Compose |
 | StratoCyberLab | 学习平台、插件、WebSSH、AI 交互参考 | reference-only；GPL-2.0 与 Docker Socket 边界 |
 | Labtainers | 网络、流量、系统与逆向实验参考 | reference-only；专用 Linux VM，逐实验检查许可证 |
-| GOAD | Windows Active Directory | deferred；当前 16GB 主机不满足其 GOAD-Light 建议内存 |
+| GOAD | Windows Active Directory | deferred；当前 16GB 主机不满足 GOAD-Light 的 20GB RAM 建议 |
 
-不将自主渗透代理作为默认教学 Runner。AI 的默认角色是导师、分析助手和报告助手，而不是自动攻击控制器。
+具体源码证据和固定 ref 见 docs/UPSTREAMS.md 与 docs/OPEN-SOURCE-PENTEST-LABS-RESEARCH.md。
 
-## 5. 隔离基线
+## 6. 隔离基线
 
 - 漏洞目标只绑定 127.0.0.1；内部服务仅加入专用实验网络。
 - 禁止目标容器使用 host network、privileged、host PID/IPC 或无必要的设备映射。
@@ -88,27 +98,15 @@ ArmorLab-X
 - Docker 控制权限只留在本机 Runner 控制面；不暴露给 AI、课程内容或不可信插件。
 - 启动前检查端口冲突、镜像固定、资源余量、健康检查和网络规则；任一关键检查失败则拒绝启动。
 
-## 6. 统一实验生命周期
-
-1. 用户从课程章节选择一个 lab_id。
-2. Runner 读取 catalog，确认状态为 audited/verified，且 ref 与 image digest 均固定。
-3. Preflight 检查 Docker/VM、资源、端口、网络隔离和本地绑定。
-4. 用户明确确认后启动专属实验环境。
-5. Runner 记录目标地址、容器状态、镜像 digest、工具版本和健康检查结果。
-6. 学习者在实验终端内操作；AI 仅辅助解释已提供的输出和证据。
-7. 完成后收集脱敏证据、停止实验；用户可确认 reset。
-8. 自动验收和人工复核通过后，课程状态才可更新为 verified。
-
 ## 7. 第一阶段范围
 
-第一阶段只做可验证的最小闭环：
+1. 完成 Juice Shop 的上游 tag/commit、许可证和镜像 digest 固定。
+2. 运行 CI 的课程、catalog、Runner 单元测试和 Compose 配置检查。
+3. 在 Windows + Docker Desktop 环境完成启动、健康检查、浏览器访问、停止和 reset。
+4. 保存镜像 digest、端口映射、容器状态和运行日志。
+5. 所有验收通过后，将 catalog 状态从 candidate 提升为 audited/verified；未通过则保持阻断。
 
-- 建立 NetworkLab 10 章课程和前置依赖图。
-- 建立 catalog 元数据与校验。
-- 审查并固定 OWASP Juice Shop 的版本和镜像 digest。
-- 实现 Network Runner 的 Docker Compose 生命周期和隔离检查。
-- 完成 Juice Shop 的 start / status / stop / reset / health / evidence 测试。
-- 在上述工作验收前，不导入 Knossos 的 28 个目标，也不部署 GOAD。
+在上述工作验收前，不导入 Knossos 的完整多网段目标，不部署 GOAD，也不启用 phishing、payload delivery、persistence 或 C2 训练模块。
 
 ## 8. 完成标准
 
