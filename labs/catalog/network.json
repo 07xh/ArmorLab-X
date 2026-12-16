@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "catalog_id": "armorlab-network-labs",
+  "policy": {
+    "default_scope": "localhost_only",
+    "external_targets_allowed": false,
+    "runtime_acceptance_required": true,
+    "docker_socket_in_web_control_plane": false
+  },
+  "labs": [
+    {
+      "id": "juice-shop",
+      "name": "OWASP Juice Shop",
+      "category": "web",
+      "status": "prepared",
+      "enabled": true,
+      "runtime": "docker-compose",
+      "compose_file": "labs/compose/juice-shop/docker-compose.yml",
+      "upstream": {
+        "url": "https://github.com/juice-shop/juice-shop",
+        "ref": "v20.5.0",
+        "commit": "3869057efb96c296a5ede7999c6f522b4c2075fa",
+        "license": "MIT"
+      },
+      "network": {
+        "scope": "localhost_only",
+        "published_bind": "127.0.0.1:3000",
+        "internal_network": true,
+        "outbound_from_target": false
+      },
+      "resources": {
+        "memory_limit": "768m",
+        "cpu_limit": 1.0,
+        "pids_limit": 128
+      },
+      "runtime_acceptance": {
+        "compose_config_validated": false,
+        "image_pulled": false,
+        "smoke_tested": false,
+        "last_verified": null
+      },
+      "modules": ["NP-01", "NP-02", "NP-03", "NP-04", "NP-05", "NP-06"],
+      "notes": "Prepared as the first local Web target. Source and runtime have not yet been executed on the learner's Windows host. Image uses an exact upstream release tag; digest pinning remains a release gate."
+    },
+    {
+      "id": "knossos",
+      "name": "Knossos by Pentest.TV",
+      "category": "network-range",
+      "status": "audit_required",
+      "enabled": false,
+      "runtime": "external-compose",
+      "compose_file": null,
+      "upstream": {
+        "url": "https://github.com/pentest-tv/knossos",
+        "ref": "main",
+        "commit": "d5c8294560bdf14c56dd1c3706ab014e970aedbf",
+        "license": "MIT"
+      },
+      "audit_findings": [
+        "Several published service ports default to wildcard host bindings in .env.example, despite SECURITY.md describing localhost-only exposure.",
+        "The scoreboard mounts /var/run/docker.sock and can control host Docker; it is root-equivalent host access.",
+        "The scoreboard uses a static fallback Flask secret key and the reviewed routes show no user authentication or CSRF protection.",
+        "The image pin script omits MYSQL_IMAGE and POSTGRES_IMAGE.",
+        "The full range includes phishing, payload delivery, persistence, and C2 modules; these are excluded from the first integration phase."
+      ],
+      "decision": "Do not run the upstream Compose file unchanged. Re-audit and create a minimal local-only profile before enabling."
+    },
+    {
+      "id": "stratocyberlab",
+      "name": "StratoCyberLab",
+      "category": "learning-platform-reference",
+      "status": "reference_only",
+      "enabled": false,
+      "runtime": "external-compose",
+      "compose_file": null,
+      "upstream": {
+        "url": "https://github.com/stratosphereips/stratocyberlab",
+        "ref": "main",
+        "commit": "247c707dbc15bda53af9992fbd11f173eb395ebd",
+        "license": "GPL-2.0"
+      },
+      "audit_findings": [
+        "Dashboard mounts the host Docker socket.",
+        "Plugin documentation warns that plugins may mount the Docker socket and gain root-equivalent host control.",
+        "GPL-2.0 is kept outside the Apache-2.0 ArmorLab-X source tree."
+      ],
+      "decision": "Use as a UX and curriculum reference only; do not vendor or embed its dashboard."
+    },
+    {
+      "id": "labtainers",
+      "name": "Labtainers",
+      "category": "curriculum-reference",
+      "status": "reference_only",
+      "enabled": false,
+      "runtime": "linux-vm",
+      "compose_file": null,
+      "upstream": {
+        "url": "https://github.com/mfthomps/Labtainers",
+        "ref": "master",
+        "license": "Public Domain framework; individual labs and third-party components require separate review"
+      },
+      "decision": "Use selected lab descriptions and instructional patterns as references. Run only after per-lab license and Linux VM requirements are checked."
+    },
+    {
+      "id": "goad",
+      "name": "Game of Active Directory",
+      "category": "active-directory",
+      "status": "deferred_resource",
+      "enabled": false,
+      "runtime": "virtual-machines",
+      "compose_file": null,
+      "upstream": {
+        "url": "https://github.com/Orange-Cyberdefense/GOAD",
+        "ref": "main",
+        "license": "GPL-3.0"
+      },
+      "decision": "Defer until a dedicated host can meet GOAD-Light's documented 20 GB RAM minimum and disk requirements."
+    }
+  ]
+}
